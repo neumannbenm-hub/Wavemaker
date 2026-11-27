@@ -54,6 +54,10 @@ export async function createProperty(_prev: FormState, formData: FormData): Prom
 
   let groupId: string | null = p.group_id || null;
   if (!groupId && p.new_group) {
+    const { data: same } = await supabase.from("property_groups").select("id").eq("name", p.new_group).maybeSingle();
+    groupId = same?.id ?? null;
+  }
+  if (!groupId && p.new_group) {
     const { data: g, error } = await supabase
       .from("property_groups")
       .insert({ name: p.new_group, business_unit: p.business_unit })

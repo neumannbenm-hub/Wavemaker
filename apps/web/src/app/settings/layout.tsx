@@ -11,6 +11,7 @@ export default async function SettingsLayout({ children }: { children: React.Rea
       <nav className="mb-6 flex flex-wrap gap-4 text-sm">
         <Link href="/settings/integrations" className="underline">Integrations</Link>
         <Link href="/settings/flags" className="underline">Feature switches</Link>
+        <Link href="/settings/notion-import" className="underline">Notion import</Link>
         <Link href="/settings/system" className="underline">System check</Link>
       </nav>
       {children}

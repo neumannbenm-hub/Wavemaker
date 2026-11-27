@@ -1,8 +1,9 @@
 import type { PgBoss } from "pg-boss";
-import type { Logger } from "@bg/core";
+import { QUEUES, type Logger, type NotionImportJob } from "@bg/core";
+import { makeSql } from "./db";
+import { runNotionImport } from "./notion-import";
 
-/** Queue names. The web app imports the same names (apps/web/src/lib/server/queue.ts). */
-export const QUEUES = { systemTest: "system.test" } as const;
+export { QUEUES };
 
 export interface SystemTestData {
   requestedBy: string;
@@ -12,8 +13,9 @@ export interface SystemTestData {
 
 /** Register every queue and its handler. New job types are added here. */
 export async function registerJobs(boss: PgBoss, log: Logger) {
-  await boss.createQueue(QUEUES.systemTest, { retryLimit: 2, retryDelay: 5, retryBackoff: true });
+  const sql = makeSql(boss);
 
+  await boss.createQueue(QUEUES.systemTest, { retryLimit: 2, retryDelay: 5, retryBackoff: true });
   await boss.work<SystemTestData>(QUEUES.systemTest, async ([job]) => {
     if (!job) return;
     log.info({ jobId: job.id, queue: QUEUES.systemTest }, "test job received");
@@ -23,5 +25,12 @@ export async function registerJobs(boss: PgBoss, log: Logger) {
       worker: process.env.RAILWAY_SERVICE_NAME ?? "local-worker",
       completedAt: new Date().toISOString(),
     };
+  });
+
+  // Notion import: no automatic retries (a failed import is reviewed by a person).
+  await boss.createQueue(QUEUES.notionImport, { retryLimit: 0 });
+  await boss.work<NotionImportJob>(QUEUES.notionImport, async ([job]) => {
+    if (!job) return;
+    return runNotionImport(sql, log, job.data);
   });
 }

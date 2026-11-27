@@ -1,6 +1,9 @@
 import "server-only";
 import { PgBoss } from "pg-boss";
+import { QUEUES } from "@bg/core";
 import { serverEnv } from "./env";
+
+export { QUEUES };
 
 /**
  * The web app only ADDS jobs to the queue. The always-on worker (apps/worker)
@@ -35,4 +38,3 @@ export async function getQueue(): Promise<PgBoss> {
   return starting;
 }
 
-export const QUEUES = { systemTest: "system.test" } as const;

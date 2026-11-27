@@ -49,3 +49,9 @@ describe("hard rule 3: access codes are rejected", () => {
     expect(out).toContain("[REDACTED-CODE]");
   });
 });
+
+describe("wider phrasing", () => {
+  it("catches a code a few words after the word code", () => {
+    expect(textContainsAccessCode("Lockbox code for supplies is 9876")).toBe(true);
+  });
+});

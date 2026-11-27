@@ -23,7 +23,7 @@ export const ALLOWED_CODE_FIELDS = new Set(["cleaner_closet_code", "wifi_passwor
  * e.g. "door code 4821", "lockbox: 1234#", "keypad combo is 0099".
  */
 const TEXT_PATTERN =
-  /\b(door|front\s*door|back\s*door|lock|keybox|key\s*box|lockbox|lock\s*box|keypad|key\s*pad|gate|entry|garage|smart\s*lock|access)\b[^\n\d]{0,25}?\b(code|pin|combo|combination|passcode)\b[^\n\d]{0,15}?#?\d{3,8}\b/i;
+  /\b(door|front\s*door|back\s*door|lock|keybox|key\s*box|lockbox|lock\s*box|keypad|key\s*pad|gate|entry|garage|smart\s*lock|access)\b[^\n\d]{0,25}?\b(code|pin|combo|combination|passcode)\b[^\n\d]{0,30}?#?\d{3,8}\b/i;
 
 /** "code 1234" style text near a lock word in the other order: "4821 is the door code". */
 const REVERSED_TEXT_PATTERN =

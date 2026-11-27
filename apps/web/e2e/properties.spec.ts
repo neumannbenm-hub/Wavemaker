@@ -7,7 +7,7 @@ test("the owner adds a property, fills a section and stores an encrypted code", 
   await page.getByTestId("add-property").click();
   const form = page.getByTestId("new-property-form");
   await form.getByLabel("Name", { exact: true }).fill("Sample Pinecone Cabin");
-  await form.getByLabel("…or new group name").fill("Sample Harbor Group");
+  await form.getByLabel("…or new group name").fill("Sample Pine Group");
   await form.getByLabel("Address").fill("300 Sample Pine Rd, Sampletown, MI");
   await form.getByRole("button", { name: "Create property" }).click();
 
