@@ -28,3 +28,4 @@ One line per decision. Newest at the bottom.
 - 2026-11-27 — Code reveal: Owner and GMs (their properties) anytime; cleaners, maintenance and contractors only where they have a job today or tomorrow. (Ben)
 - 2026-11-27 — AI agents may read access codes when a task needs it, so codes can be sent to xAI; each read is logged against the agent run. Drafts hold a code placeholder filled in only at Send. (Ben)
 - 2026-11-27 — Phase 1 moves the Phase 0 cleaner_closet_code column into the encrypted codes store.
+- 2026-11-27 — Phase 1 includes an "Add property" flow (Owner only by default): basics form, then a new info page pre-filled with the same sections as the Notion Property DNA template, plus an empty codes store. Can link to its OwnerRez/Cloudbeds/Mews listing; if a synced PMS listing has no matching property, the app suggests creating one. (Ben)
