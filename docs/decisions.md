@@ -29,3 +29,8 @@ One line per decision. Newest at the bottom.
 - 2026-11-27 — AI agents may read access codes when a task needs it, so codes can be sent to xAI; each read is logged against the agent run. Drafts hold a code placeholder filled in only at Send. (Ben)
 - 2026-11-27 — Phase 1 moves the Phase 0 cleaner_closet_code column into the encrypted codes store.
 - 2026-11-27 — Phase 1 includes an "Add property" flow (Owner only by default): basics form, then a new info page pre-filled with the same sections as the Notion Property DNA template, plus an empty codes store. Can link to its OwnerRez/Cloudbeds/Mews listing; if a synced PMS listing has no matching property, the app suggests creating one. (Ben)
+- 2026-11-28 — Housekeeping leads follow the field-staff rule for access codes (job today or tomorrow), since Ben's rule names only Owner and GMs as "anytime". Easy to change if leads need anytime access.
+- 2026-11-28 — Rentals get one unit ("Whole home") automatically; hotels get one unit per room.
+- 2026-11-28 — Reservations are a mirror written only by the sync worker; field staff can't see them (guest names) and see their jobs instead.
+- 2026-11-28 — Field staff change job progress only through check-in, check-out, checklist and problem-report functions; only managers assign or edit jobs.
+- 2026-11-28 — No new dependencies for notifications: Twilio and Resend are called over plain HTTPS; web push is a stub until VAPID keys and a push library are approved.

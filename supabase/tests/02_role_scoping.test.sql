@@ -42,12 +42,12 @@ select is((select count(*)::int from public.properties), 3, 'housekeeping lead s
 select pg_temp.login('cleaner1@sample.test');
 select results_eq('select name from public.properties', array['Sample Lakeview Cottage'], 'cleaner sees only their assigned property');
 select results_eq('select full_name from public.people', array['Test Cleaner 1'], 'cleaner sees only themself');
-select is((select count(*)::int from public.property_access_info), 1, 'cleaner sees the closet code for their property');
+select is((select count(*)::int from public.property_access_info), 1, 'cleaner sees wifi for their property');
 select is((select count(*)::int from public.settings where not visible_to_all), 0, 'cleaner cannot read owner-only settings');
 
 -- Contractor at Dune House cannot see Lakeview's closet code
 select pg_temp.login('contractor1@sample.test');
-select is((select count(*)::int from public.property_access_info), 0, 'contractor cannot see another property''s closet code');
+select is((select count(*)::int from public.property_access_info where property_id = 'd0000000-0000-4000-8000-000000000001'), 0, 'contractor cannot see another property''s wifi');
 
 select * from finish();
 rollback;

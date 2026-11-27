@@ -28,14 +28,14 @@ select throws_ok(
   $$insert into public.settings (key, value) values ('test.bad', '{"keybox_code": "9911"}')$$,
   'P0003', null, 'a keybox code field inside JSON is rejected');
 select lives_ok(
-  $$update public.property_access_info set cleaner_closet_code = 'SAMPLE-1111' where cleaner_closet_code = 'SAMPLE-0000'$$,
-  'a closet code is allowed in its dedicated field');
+  $$update public.property_access_info set wifi_password = 'door code 1234 lol' where wifi_network = 'SampleLakeview-Guest'$$,
+  'wifi passwords are allowed in their own field');
 
 reset role;
 select is(
   (select count(*)::int from public.audit_log where table_name = 'property_access_info'
-     and (after::text like '%SAMPLE-1111%' or before::text like '%SAMPLE-0000%')),
-  0, 'closet codes are never copied into the audit log');
+     and (after::text like '%door code 1234%' or before::text like '%sample-wifi-pass%')),
+  0, 'wifi passwords are never copied into the audit log');
 
 -- Rule 4: nothing is hard-deleted, archived properties are read-only
 reset role;

@@ -57,6 +57,55 @@ insert into public.memberships (person_id, role, all_properties, property_id, pr
 insert into public.user_preferences (person_id, language, is_sample)
 select id, 'en', true from public.people where is_sample;
 
--- Obviously fake closet code and wifi (allowed fields only).
-insert into public.property_access_info (property_id, wifi_network, wifi_password, cleaner_closet_code, cleaner_closet_location, is_sample) values
-  ('d0000000-0000-4000-8000-000000000001', 'SampleLakeview-Guest', 'sample-wifi-pass', 'SAMPLE-0000', 'Garage, left shelf', true);
+-- Fake wifi (its own field) and fake access codes (encrypted in Vault).
+insert into public.property_access_info (property_id, wifi_network, wifi_password, is_sample) values
+  ('d0000000-0000-4000-8000-000000000001', 'SampleLakeview-Guest', 'sample-wifi-pass', true);
+
+do $$
+declare v uuid;
+begin
+  v := vault.create_secret('SAMPLE-0000', 'access-code:sample-closet', 'Sample access code');
+  insert into public.property_access_codes (property_id, kind, label, location, vault_secret_id, is_sample)
+    values ('d0000000-0000-4000-8000-000000000001', 'closet', 'Cleaner closet', 'Garage, left shelf', v, true);
+  v := vault.create_secret('SAMPLE-1111', 'access-code:sample-door', 'Sample access code');
+  insert into public.property_access_codes (property_id, kind, label, location, vault_secret_id, is_sample)
+    values ('d0000000-0000-4000-8000-000000000001', 'guest_door', 'Front door', 'Front door smart lock', v, true);
+  v := vault.create_secret('SAMPLE-2222', 'access-code:sample-dune', 'Sample access code');
+  insert into public.property_access_codes (property_id, kind, label, location, vault_secret_id, is_sample)
+    values ('d0000000-0000-4000-8000-000000000002', 'lockbox', 'Lockbox', 'Side door', v, true);
+end $$;
+
+-- Sample property details and locations (fake coordinates near Southwest Michigan).
+update public.properties set bedrooms = 3, bathrooms = 2, max_occupancy = 8, has_pool = false, has_hot_tub = true,
+  trash_day = 'Thursday', turnover_minutes = 180, address = '100 Sample Lake Rd, Sampletown, MI',
+  latitude = 42.0900, longitude = -86.4800
+  where id = 'd0000000-0000-4000-8000-000000000001';
+update public.properties set bedrooms = 4, bathrooms = 3, max_occupancy = 10, has_pool = true, has_hot_tub = false,
+  turnover_minutes = 240, address = '200 Sample Dune Ave, Sampletown, MI', latitude = 41.9500, longitude = -86.5500
+  where id = 'd0000000-0000-4000-8000-000000000002';
+
+-- Information page sections for each sample property, from the standard template.
+insert into public.property_sections (property_id, section_key, title, position, audience, fields, source, is_sample)
+select p.id, t.section_key, t.title, t.position, t.audience, t.default_fields, 'template', true
+from public.properties p cross join public.section_templates t
+where p.is_sample and p.business_unit = 'rental';
+
+update public.property_sections set fields = '[{"label":"Linen closet","value":"Upstairs hallway"},{"label":"Supplies","value":"Garage cabinet"}]',
+  body_md = 'Strip all beds. Start the dishwasher before you leave.'
+  where property_id = 'd0000000-0000-4000-8000-000000000001' and section_key = 'cleaning';
+
+-- Skills and fake home bases.
+update public.people set skills = array['cleaning', 'inspection'], home_latitude = 42.10, home_longitude = -86.45
+  where id = 'b0000000-0000-4000-8000-000000000004';
+update public.people set skills = array['maintenance', 'winterization'], home_latitude = 41.98, home_longitude = -86.52
+  where id = 'b0000000-0000-4000-8000-000000000005';
+update public.people set skills = array['cleaning'] where id = 'b0000000-0000-4000-8000-000000000006';
+
+-- Weekly availability for the cleaner (Mon-Sat, 8 AM - 6 PM).
+insert into public.availability_rules (person_id, weekday, start_time, end_time, is_sample)
+select 'b0000000-0000-4000-8000-000000000004', d, '08:00', '18:00', true from generate_series(1, 6) d;
+
+-- Hotel rooms for Sample Hotel A.
+insert into public.units (property_id, name, room_type, floor, is_sample)
+select 'd0000000-0000-4000-8000-000000000004', (100 * f + r)::text, case when r <= 2 then 'King' else 'Double Queen' end, f::text, true
+from generate_series(1, 2) f, generate_series(1, 4) r;
