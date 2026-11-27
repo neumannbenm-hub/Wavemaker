@@ -109,3 +109,14 @@ select 'b0000000-0000-4000-8000-000000000004', d, '08:00', '18:00', true from ge
 insert into public.units (property_id, name, room_type, floor, is_sample)
 select 'd0000000-0000-4000-8000-000000000004', (100 * f + r)::text, case when r <= 2 then 'King' else 'Double Queen' end, f::text, true
 from generate_series(1, 2) f, generate_series(1, 4) r;
+
+-- Link sample properties to the stub booking-system listings.
+update public.properties set pms_property_id = 'OR-1001' where id = 'd0000000-0000-4000-8000-000000000001';
+update public.properties set pms_property_id = 'OR-1002' where id = 'd0000000-0000-4000-8000-000000000002';
+update public.properties set pms_property_id = 'CB-HOTEL-A' where id = 'd0000000-0000-4000-8000-000000000004';
+update public.properties set pms_property_id = 'MEWS-HOTEL-B' where id = 'd0000000-0000-4000-8000-000000000005';
+update public.units set pms_unit_id = name where property_id = 'd0000000-0000-4000-8000-000000000004';
+insert into public.units (property_id, name, room_type, floor, pms_unit_id, is_sample)
+select 'd0000000-0000-4000-8000-000000000005', (100 * f + r)::text, case when r <= 2 then 'King' else 'Double Queen' end, f::text,
+       'B' || (100 * f + r)::text, true
+from generate_series(1, 2) f, generate_series(1, 4) r;

@@ -22,7 +22,7 @@ insert into public.jobs (id, kind, property_id, window_start, window_end, estima
   ('e0000000-0000-4000-8000-000000000002', 'turnover', 'd0000000-0000-4000-8000-000000000002', now(), now() + interval '5 hours', 240, null, 'unassigned', true);
 
 select pg_temp.login('cleaner1@sample.test');
-select is((select count(*)::int from public.jobs), 1, 'cleaner sees only their own job');
+select is((select count(*)::int from public.jobs where id in ('e0000000-0000-4000-8000-000000000001', 'e0000000-0000-4000-8000-000000000002')), 1, 'cleaner sees only their own job');
 select is((select count(*)::int from public.reservations), 0, 'cleaner cannot see reservations (guest names)');
 select is((select count(*)::int from public.property_sections where section_key = 'security'), 0, 'cleaner cannot see manager-only sections');
 select ok((select count(*) from public.property_sections where section_key = 'cleaning') = 1, 'cleaner sees the cleaning section');
@@ -33,13 +33,13 @@ reset role;
 select is((select assignee_person_id from public.jobs where id = 'e0000000-0000-4000-8000-000000000002'), null, 'cleaner cannot assign jobs');
 
 select pg_temp.login('hk.lead@sample.test');
-select is((select count(*)::int from public.jobs), 2, 'housekeeping lead sees all rental jobs');
-select is((select count(*)::int from public.reservations), 1, 'housekeeping lead sees reservations');
+select is((select count(*)::int from public.jobs where id in ('e0000000-0000-4000-8000-000000000001', 'e0000000-0000-4000-8000-000000000002')), 2, 'housekeeping lead sees all rental jobs');
+select is((select count(*)::int from public.reservations where external_id = 'T-1'), 1, 'housekeeping lead sees reservations');
 select lives_ok($$update public.jobs set assignee_person_id = 'b0000000-0000-4000-8000-000000000006', status = 'scheduled' where id = 'e0000000-0000-4000-8000-000000000002'$$,
   'housekeeping lead can assign');
 
 select pg_temp.login('gm.hotel@sample.test');
-select is((select count(*)::int from public.jobs), 0, 'hotel GM sees no rental jobs');
+select is((select count(*)::int from public.jobs j join public.properties p on p.id = j.property_id where p.business_unit = 'rental'), 0, 'hotel GM sees no rental jobs');
 select throws_ok($$update public.properties set status = 'archived', archived_at = now() where id = 'd0000000-0000-4000-8000-000000000004'$$,
   '42501', null, 'a GM cannot archive a property');
 

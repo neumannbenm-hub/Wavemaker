@@ -7,7 +7,9 @@ import { createProperty } from "../actions";
 
 const TIMEZONES = ["America/Detroit", "America/New_York", "America/Chicago", "America/Indiana/Indianapolis"];
 
-export default async function NewPropertyPage() {
+export default async function NewPropertyPage({ searchParams }: { searchParams: Promise<{ pms?: string; ext?: string; name?: string }> }) {
+  const prefill = await searchParams;
+  const pms = ["ownerrez", "cloudbeds", "mews"].includes(prefill.pms ?? "") ? prefill.pms! : "";
   const access = await requireOwner();
   const supabase = await createSupabaseServerClient();
   const { data: groups } = await supabase.from("property_groups").select("id, name, business_unit").is("archived_at", null).order("name");
@@ -22,7 +24,7 @@ export default async function NewPropertyPage() {
         <ActionForm action={createProperty} submitLabel="Create property" testId="new-property-form">
           <div className="grid gap-3 md:grid-cols-2">
             <label className="block text-sm">Name
-              <Input name="name" required maxLength={200} placeholder="e.g. Sample Pinecone Cabin" />
+              <Input name="name" required maxLength={200} placeholder="e.g. Sample Pinecone Cabin" defaultValue={prefill.name?.slice(0, 200) ?? ""} />
             </label>
             <label className="block text-sm">Type
               <Select name="business_unit" defaultValue="rental" className="w-full">
@@ -56,7 +58,7 @@ export default async function NewPropertyPage() {
               </label>
             </div>
             <label className="block text-sm">Booking system (optional)
-              <Select name="pms_system" defaultValue="" className="w-full">
+              <Select name="pms_system" defaultValue={pms} className="w-full">
                 <option value="">Not linked yet</option>
                 <option value="ownerrez">OwnerRez</option>
                 <option value="cloudbeds">Cloudbeds</option>
@@ -64,7 +66,7 @@ export default async function NewPropertyPage() {
               </Select>
             </label>
             <label className="block text-sm">Listing / property ID in that system
-              <Input name="pms_property_id" maxLength={100} />
+              <Input name="pms_property_id" maxLength={100} defaultValue={prefill.ext?.slice(0, 100) ?? ""} />
             </label>
           </div>
         </ActionForm>

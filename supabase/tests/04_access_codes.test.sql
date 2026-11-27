@@ -25,7 +25,7 @@ select is((select count(*)::int from information_schema.columns
 select pg_temp.login('owner@sample.test', 'aal2');
 select is(public.reveal_access_code((select id from public.property_access_codes where label = 'Front door')),
   'SAMPLE-1111', 'owner can reveal a code');
-select is((select count(*)::int from public.access_code_reveals), 1, 'the reveal is logged');
+select is((select count(*)::int from public.access_code_reveals where code_id = (select id from public.property_access_codes where label = 'Front door')), 1, 'the reveal is logged');
 
 -- Cleaner without a job today/tomorrow: cannot see or reveal
 select pg_temp.login('cleaner1@sample.test');

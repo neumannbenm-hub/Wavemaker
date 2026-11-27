@@ -2,6 +2,7 @@ import { Badge, Button, Card, Select } from "@/components/ui";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { setConnectionMode, setWritesEnabled } from "../actions";
 import { CredentialForm } from "./credential-form";
+import { ConnectionHealth } from "./health";
 
 const SYSTEM_LABELS: Record<string, string> = {
   ownerrez: "OwnerRez", cloudbeds: "Cloudbeds", mews: "Mews", turno: "Turno", gmail: "Gmail",
@@ -14,7 +15,7 @@ export default async function IntegrationsPage() {
   const supabase = await createSupabaseServerClient();
   const { data: connections } = await supabase
     .from("integration_connections")
-    .select("id, system, scope_label, mode, mcp_server_url, writes_enabled, health_status, last_success_at, credential_id, integration_credentials(kind, created_at, rotated_at)")
+    .select("id, system, scope_label, mode, mcp_server_url, writes_enabled, health_status, last_success_at, last_run_at, last_error, error_rate, rate_limit_remaining, credential_id, integration_credentials(kind, created_at, rotated_at)")
     .is("archived_at", null)
     .order("system");
 
@@ -68,6 +69,7 @@ export default async function IntegrationsPage() {
                 )}
               </div>
             </div>
+            <ConnectionHealth connection={c} />
           </Card>
         );
       })}
