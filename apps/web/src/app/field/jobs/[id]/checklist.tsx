@@ -70,7 +70,7 @@ export function Checklist({ items, jobId, propertyId }: { items: ChecklistItemVi
               <label className="flex items-start gap-3 text-base">
                 <input
                   type="checkbox"
-                  className="mt-1 h-6 w-6"
+                  className="mt-1 h-6 w-6 shrink-0"
                   defaultChecked={item.checked}
                   onChange={(e) => start(() => toggleChecklistItem(item.runItemId, e.target.checked, jobId))}
                 />
