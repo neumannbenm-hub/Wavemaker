@@ -6,7 +6,10 @@
     "settings": "Settings",
     "audit": "Audit log",
     "language": "Language",
-    "properties": "Properties"
+    "properties": "Properties",
+    "schedule": "Schedule",
+    "people": "People",
+    "me": "Me"
   },
   "login": {
     "title": "Sign in",

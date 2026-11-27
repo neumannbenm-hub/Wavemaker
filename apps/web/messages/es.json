@@ -6,7 +6,10 @@
     "settings": "Configuración",
     "audit": "Registro de auditoría",
     "language": "Idioma",
-    "properties": "Propiedades"
+    "properties": "Propiedades",
+    "schedule": "Horario",
+    "people": "Personas",
+    "me": "Yo"
   },
   "login": {
     "title": "Iniciar sesión",

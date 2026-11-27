@@ -68,3 +68,31 @@ export async function signInOwner(page: Page) {
   await page.getByRole("button", { name: "Verify" }).click();
   await expect(page).toHaveURL(/\/$/);
 }
+
+import { PgBoss } from "pg-boss";
+
+const DB_URL = process.env.DATABASE_URL ?? "postgresql://postgres:postgres@127.0.0.1:54322/postgres";
+
+/** Run SQL against the LOCAL test database (setup only). */
+export async function sql<T = Record<string, unknown>>(text: string, values: unknown[] = []): Promise<T[]> {
+  const boss = new PgBoss({ connectionString: DB_URL, supervise: false, schedule: false, migrate: false, createSchema: false, registerInstance: false });
+  await boss.start();
+  try {
+    return (await boss.getDb().executeSql(text, values)).rows as T[];
+  } finally {
+    await boss.stop({ graceful: false });
+  }
+}
+
+/** Two overlapping inspection jobs tomorrow, at the two sample rentals. */
+export async function makeOverlappingJobs(): Promise<[string, string]> {
+  const rows = await sql<{ id: string }>(`
+    insert into public.jobs (kind, title, property_id, window_start, window_end, estimated_minutes, is_sample)
+    select 'inspection', t.title, t.pid,
+           ((now() at time zone 'America/Detroit')::date + 1 + time '10:00') at time zone 'America/Detroit',
+           ((now() at time zone 'America/Detroit')::date + 1 + time '14:00') at time zone 'America/Detroit', 120, true
+    from (values ('Sample inspection A', 'd0000000-0000-4000-8000-000000000001'::uuid),
+                 ('Sample inspection B', 'd0000000-0000-4000-8000-000000000002'::uuid)) t(title, pid)
+    returning id`);
+  return [rows[0]!.id, rows[1]!.id];
+}

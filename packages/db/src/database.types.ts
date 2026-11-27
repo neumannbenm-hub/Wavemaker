@@ -2506,10 +2506,24 @@ export type Database = {
         Returns: undefined;
       };
       complete_job: { Args: { p_job: string }; Returns: undefined };
+      confirm_sms_opt_in: { Args: { p_code: string }; Returns: boolean };
       job_accept: { Args: { p_job: string }; Returns: undefined };
       job_check_in: { Args: { p_job: string }; Returns: undefined };
       job_check_out: { Args: { p_job: string }; Returns: undefined };
       my_access: { Args: Record<PropertyKey, never>; Returns: Json };
+      person_busy: {
+        Args: { p_from: string; p_person: string; p_to: string };
+        Returns: {
+          job_id: string;
+          latitude: number;
+          longitude: number;
+          minutes: number;
+          property_name: string;
+          starts_at: string;
+          timezone: string;
+          title: string;
+        }[];
+      };
       record_decision_execution: {
         Args: { p_decision: string; p_ok: boolean; p_result: Json };
         Returns: undefined;
@@ -2541,6 +2555,7 @@ export type Database = {
         };
         Returns: string;
       };
+      resolve_short_link: { Args: { p_code: string }; Returns: string };
       reveal_access_code: { Args: { p_code_id: string }; Returns: string };
       save_integration_credential: {
         Args: {
@@ -2572,6 +2587,8 @@ export type Database = {
         Returns: undefined;
       };
       set_my_language: { Args: { p_language: string }; Returns: undefined };
+      set_sms_phone: { Args: { p_phone: string }; Returns: undefined };
+      sms_opt_out: { Args: Record<PropertyKey, never>; Returns: undefined };
       start_checklist: { Args: { p_job: string }; Returns: string };
       update_my_contact: { Args: { p_phone: string }; Returns: undefined };
     };

@@ -3,15 +3,18 @@ import { getTranslations } from "next-intl/server";
 import type { Access } from "@/lib/access";
 import { setLanguage } from "@/app/actions";
 
-export async function AppShell({ access, children }: { access: Access; children: React.ReactNode }) {
+export async function AppShell({ access, children, attentionCount }: { access: Access; children: React.ReactNode; attentionCount?: number }) {
   const t = await getTranslations("app");
   return (
     <div className="mx-auto max-w-5xl px-4 pb-16">
       <header className="flex flex-wrap items-center justify-between gap-3 py-4">
         <Link href="/" className="font-semibold">{t("name")}</Link>
         <nav className="flex flex-wrap items-center gap-4 text-sm">
-          <Link href="/">{t("home")}</Link>
+          <Link href="/" className="flex items-center gap-1">{t("home")}{attentionCount ? <span className="rounded-full bg-red-600 px-1.5 text-xs text-white" data-testid="attention-count">{attentionCount}</span> : null}</Link>
           <Link href="/properties">{t("properties")}</Link>
+          <Link href="/schedule">{t("schedule")}</Link>
+          {access.is_owner || access.memberships.some((m) => ["gm", "hk_lead"].includes(m.role)) ? <Link href="/people">{t("people")}</Link> : null}
+          <Link href="/me">{t("me")}</Link>
           {access.is_owner ? <Link href="/settings">{t("settings")}</Link> : null}
           {access.is_owner ? <Link href="/audit">{t("audit")}</Link> : null}
           <form action={setLanguage} className="flex items-center gap-1">
