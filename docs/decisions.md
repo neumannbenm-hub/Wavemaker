@@ -24,3 +24,7 @@ One line per decision. Newest at the bottom.
 - 2026-11-27 — Notion property info is imported ONCE (dry run first, reviewed by Ben), then edited in the app; Notion becomes a read-only archive. (Ben)
 - 2026-11-27 — Owner Info, Homeowner Info, Revenue & Distribution and Compliance & Insurance are NOT imported for now; they stay in Notion. (Ben)
 - 2026-11-27 — The Notion importer never imports door, lock, guest or admin access codes or the "Codes" pages (hard rule 3); skipped fields are listed in the import report. Closet codes and wifi go only to their restricted fields.
+- 2026-11-27 — Hard rule 3 changed (Ben): ALL access codes are included in the app, imported from Notion, stored encrypted (Vault) in a per-property codes store, masked until revealed, every reveal logged. Codes stay blocked everywhere else (notes, logs, audit log, texts, stored drafts).
+- 2026-11-27 — Code reveal: Owner and GMs (their properties) anytime; cleaners, maintenance and contractors only where they have a job today or tomorrow. (Ben)
+- 2026-11-27 — AI agents may read access codes when a task needs it, so codes can be sent to xAI; each read is logged against the agent run. Drafts hold a code placeholder filled in only at Send. (Ben)
+- 2026-11-27 — Phase 1 moves the Phase 0 cleaner_closet_code column into the encrypted codes store.

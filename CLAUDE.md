@@ -21,11 +21,20 @@ code-level guard and a test. If you change a guard, change its test too.
    to people, Turno chat, guest messages, job posts and vendor emails are
    drafts. Agents have no send tool. (Staff alert texts are system alerts, not
    messages; they carry only an alert and a link.)
-3. **No door, lock or keybox codes in stored records.** Cleaner closet codes
-   only in `property_access_info.cleaner_closet_code`; wifi passwords only in
-   `property_access_info.wifi_password`. Both are masked in the audit log and
-   redacted in logs. *Guards:* `packages/core/src/access-codes.ts`,
-   `app.reject_access_codes()` trigger on every table, `redact()` logger.
+3. **Access codes live only in the encrypted codes store.** (Changed by Ben
+   on 2026-11-27; it was "never stored".) Door, lock, keybox, lockbox, gate,
+   garage, guest, admin, backup-key and closet codes are kept per property in
+   Supabase Vault, shown masked until revealed, and every reveal is logged.
+   Who can reveal: Owner and GMs for their properties anytime; cleaners,
+   maintenance and contractors only for a property where they have a job
+   today or tomorrow. AI agents may read a code when a task needs it (the
+   read is logged against the agent run and the person who triggered it).
+   Codes are still rejected everywhere else: notes, tickets, comments, logs,
+   the audit log, text alerts and stored message drafts (drafts use a code
+   placeholder that is filled in only when a person presses Send).
+   Wifi passwords are allowed in their own field.
+   *Guards:* `packages/core/src/access-codes.ts`, `app.reject_access_codes()`
+   trigger on every table except the codes store, `redact()` logger.
 4. **Nothing is hard-deleted.** Use `archived_at` / `archived_by`. Archived
    properties are read-only. *Guards:* `app.prevent_delete()` trigger on every
    table, no DELETE grant, `app.archived_property_read_only()`.
