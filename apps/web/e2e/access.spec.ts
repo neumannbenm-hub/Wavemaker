@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { signIn, totp } from "./helpers";
+import { signIn, signInOwner } from "./helpers";
 
 test("signed-out visitors are sent to the login page", async ({ page }) => {
   await page.goto("/settings/integrations");
@@ -35,11 +35,7 @@ test("the housekeeping lead sees the rentals, with the archived one marked read-
 });
 
 test("the owner must pass MFA, then manages integrations and runs a worker job", async ({ page }) => {
-  await signIn(page, "owner@sample.test");
-  await expect(page).toHaveURL(/\/mfa$/);
-  const secret = (await page.getByTestId("totp-secret").textContent())!.trim();
-  await page.getByLabel(/6-digit code/i).fill(totp(secret));
-  await page.getByRole("button", { name: "Verify" }).click();
+  await signInOwner(page);
   await expect(page.getByTestId("properties").locator("li")).toHaveCount(5);
 
   await page.goto("/settings/integrations");

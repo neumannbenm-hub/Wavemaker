@@ -1,5 +1,13 @@
 {
-  "app": { "name": "Book and Gather Ops", "signOut": "Sign out", "home": "Home", "settings": "Settings", "audit": "Audit log", "language": "Language" },
+  "app": {
+    "name": "Book and Gather Ops",
+    "signOut": "Sign out",
+    "home": "Home",
+    "settings": "Settings",
+    "audit": "Audit log",
+    "language": "Language",
+    "properties": "Properties"
+  },
   "login": {
     "title": "Sign in",
     "subtitle": "We'll email you a one-time sign-in link.",
@@ -27,7 +35,12 @@
     "comingNext": "Scheduling, jobs and decisions arrive in Phase 1."
   },
   "roles": {
-    "owner": "Owner / Admin", "gm": "GM / Operations", "hk_lead": "Housekeeping lead", "cleaner": "Cleaner",
-    "maintenance": "Maintenance tech", "contractor": "Contractor", "hotel_staff": "Hotel staff"
+    "owner": "Owner / Admin",
+    "gm": "GM / Operations",
+    "hk_lead": "Housekeeping lead",
+    "cleaner": "Cleaner",
+    "maintenance": "Maintenance tech",
+    "contractor": "Contractor",
+    "hotel_staff": "Hotel staff"
   }
 }

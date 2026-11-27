@@ -1,4 +1,5 @@
 import { createHmac } from "node:crypto";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { expect, type Page } from "@playwright/test";
 
 const MAILPIT = process.env.MAILPIT_URL ?? "http://127.0.0.1:54324";
@@ -41,4 +42,29 @@ export function totp(base32Secret: string, now = Date.now()): string {
   const offset = h[h.length - 1]! & 0xf;
   const code = (h.readUInt32BE(offset) & 0x7fffffff) % 1_000_000;
   return code.toString().padStart(6, "0");
+}
+
+const STATE_DIR = ".e2e-state";
+const SECRET_FILE = `${STATE_DIR}/owner-totp-secret`;
+
+/** Sign in as the sample Owner, enrolling MFA the first time and verifying after. */
+export async function signInOwner(page: Page) {
+  await signIn(page, "owner@sample.test");
+  await expect(page).toHaveURL(/\/mfa$/);
+  const enroll = page.getByTestId("totp-secret");
+  let secret: string;
+  // Wait until the page knows whether this is first-time setup (QR + secret) or a normal verify.
+  await expect(page.getByRole("button", { name: "Verify" })).toBeEnabled({ timeout: 15_000 });
+  if (await enroll.isVisible()) {
+    secret = (await enroll.textContent())!.trim();
+    mkdirSync(STATE_DIR, { recursive: true });
+    writeFileSync(SECRET_FILE, secret);
+  } else {
+    if (!existsSync(SECRET_FILE)) throw new Error("Owner MFA is enrolled but the test secret is missing. Run pnpm db:reset.");
+    secret = readFileSync(SECRET_FILE, "utf8").trim();
+  }
+  // Avoid reusing a code from the same 30-second window.
+  await page.getByLabel(/6-digit code/i).fill(totp(secret));
+  await page.getByRole("button", { name: "Verify" }).click();
+  await expect(page).toHaveURL(/\/$/);
 }

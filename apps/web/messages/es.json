@@ -1,5 +1,13 @@
 {
-  "app": { "name": "Book and Gather Ops", "signOut": "Cerrar sesión", "home": "Inicio", "settings": "Configuración", "audit": "Registro de auditoría", "language": "Idioma" },
+  "app": {
+    "name": "Book and Gather Ops",
+    "signOut": "Cerrar sesión",
+    "home": "Inicio",
+    "settings": "Configuración",
+    "audit": "Registro de auditoría",
+    "language": "Idioma",
+    "properties": "Propiedades"
+  },
   "login": {
     "title": "Iniciar sesión",
     "subtitle": "Le enviaremos un enlace de acceso por correo electrónico.",
@@ -27,7 +35,12 @@
     "comingNext": "La programación, los trabajos y las decisiones llegan en la Fase 1."
   },
   "roles": {
-    "owner": "Propietario / Administrador", "gm": "Gerente / Operaciones", "hk_lead": "Líder de limpieza", "cleaner": "Limpieza",
-    "maintenance": "Técnico de mantenimiento", "contractor": "Contratista", "hotel_staff": "Personal del hotel"
+    "owner": "Propietario / Administrador",
+    "gm": "Gerente / Operaciones",
+    "hk_lead": "Líder de limpieza",
+    "cleaner": "Limpieza",
+    "maintenance": "Técnico de mantenimiento",
+    "contractor": "Contratista",
+    "hotel_staff": "Personal del hotel"
   }
 }

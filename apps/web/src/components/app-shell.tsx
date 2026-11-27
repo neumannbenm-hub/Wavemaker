@@ -11,6 +11,7 @@ export async function AppShell({ access, children }: { access: Access; children:
         <Link href="/" className="font-semibold">{t("name")}</Link>
         <nav className="flex flex-wrap items-center gap-4 text-sm">
           <Link href="/">{t("home")}</Link>
+          <Link href="/properties">{t("properties")}</Link>
           {access.is_owner ? <Link href="/settings">{t("settings")}</Link> : null}
           {access.is_owner ? <Link href="/audit">{t("audit")}</Link> : null}
           <form action={setLanguage} className="flex items-center gap-1">
