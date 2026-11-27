@@ -1,9 +1,9 @@
 {
   "name": "Book and Gather Ops",
   "short_name": "B&G Ops",
-  "start_url": "/",
+  "start_url": "/field",
   "display": "standalone",
   "background_color": "#f7f7f5",
   "theme_color": "#1f5f8b",
-  "icons": []
+  "icons": [{ "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }]
 }

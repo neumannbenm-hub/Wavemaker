@@ -9,7 +9,8 @@
     "properties": "Properties",
     "schedule": "Schedule",
     "people": "People",
-    "me": "Me"
+    "me": "Me",
+    "myDay": "My day"
   },
   "login": {
     "title": "Sign in",

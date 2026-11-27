@@ -12,6 +12,7 @@ export async function AppShell({ access, children, attentionCount }: { access: A
         <nav className="flex flex-wrap items-center gap-4 text-sm">
           <Link href="/" className="flex items-center gap-1">{t("home")}{attentionCount ? <span className="rounded-full bg-red-600 px-1.5 text-xs text-white" data-testid="attention-count">{attentionCount}</span> : null}</Link>
           <Link href="/properties">{t("properties")}</Link>
+          {access.memberships.some((m) => ["cleaner", "maintenance", "contractor", "hotel_staff", "hk_lead"].includes(m.role)) ? <Link href="/field">{t("myDay")}</Link> : null}
           <Link href="/schedule">{t("schedule")}</Link>
           {access.is_owner || access.memberships.some((m) => ["gm", "hk_lead"].includes(m.role)) ? <Link href="/people">{t("people")}</Link> : null}
           <Link href="/me">{t("me")}</Link>

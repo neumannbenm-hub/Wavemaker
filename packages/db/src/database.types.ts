@@ -2524,6 +2524,13 @@ export type Database = {
           title: string;
         }[];
       };
+      property_managers: {
+        Args: { p_property: string };
+        Returns: {
+          person_id: string;
+          role: Database["public"]["Enums"]["app_role"];
+        }[];
+      };
       record_decision_execution: {
         Args: { p_decision: string; p_ok: boolean; p_result: Json };
         Returns: undefined;

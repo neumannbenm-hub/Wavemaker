@@ -9,7 +9,8 @@
     "properties": "Propiedades",
     "schedule": "Horario",
     "people": "Personas",
-    "me": "Yo"
+    "me": "Yo",
+    "myDay": "Mi día"
   },
   "login": {
     "title": "Iniciar sesión",
