@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { localTime } from "@bg/core";
 import { ActionForm } from "@/components/action-form";
 import { AppShell } from "@/components/app-shell";
-import { Badge, Button, Card, Input } from "@/components/ui";
+import { Button, Card, Input } from "@/components/ui";
 import { requireAccess } from "@/lib/access";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { AccessCodeList } from "@/app/properties/[id]/access-codes";
@@ -93,7 +93,7 @@ export default async function FieldJobPage({ params }: { params: Promise<{ id: s
         <Card title="Report a problem">
           <ActionForm action={reportProblem} submitLabel="Send report" testId="problem-form">
             <input type="hidden" name="job_id" value={job.id} />
-            <label className="block text-sm">What's wrong?<Input name="title" required maxLength={200} placeholder="e.g. Dishwasher leaking" /></label>
+            <label className="block text-sm">What&apos;s wrong?<Input name="title" required maxLength={200} placeholder="e.g. Dishwasher leaking" /></label>
             <label className="block text-sm">Details<textarea name="body" rows={3} className="w-full rounded-lg border border-[var(--border)] bg-transparent p-2 text-sm" /></label>
             <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="urgent" value="yes" /> Urgent (alert my manager now)</label>
           </ActionForm>

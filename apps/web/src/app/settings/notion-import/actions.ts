@@ -18,7 +18,7 @@ export async function saveNotionRoot(_prev: FormState, formData: FormData): Prom
   return { status: "ok", message: "Saved." };
 }
 
-export async function startDryRun(_prev: FormState): Promise<FormState> {
+export async function startDryRun(): Promise<FormState> {
   const access = await requireOwner();
   if (!isQueueConfigured()) return { status: "error", message: "The job queue isn't connected (DATABASE_URL)." };
   await (await getQueue()).send(QUEUES.notionImport, { mode: "dry_run", requestedBy: access.person_id });

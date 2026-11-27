@@ -7,8 +7,13 @@ import { requireAccess } from "@/lib/access";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { decideTimeOff, saveSkills } from "../actions";
 
+function sinceYesterday() {
+  return new Date(Date.now() - 86400_000).toISOString();
+}
+
 export default async function PersonPage({ params }: { params: Promise<{ id: string }> }) {
   const access = await requireAccess();
+  const since = sinceYesterday();
   const { id } = await params;
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound();
   const supabase = await createSupabaseServerClient();
@@ -17,7 +22,7 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
   const [{ data: rules }, { data: off }, { data: jobs }] = await Promise.all([
     supabase.from("availability_rules").select("weekday, start_time, end_time").eq("person_id", id).is("archived_at", null),
     supabase.from("time_off").select("id, starts_at, ends_at, reason, status").eq("person_id", id).is("archived_at", null).order("starts_at", { ascending: false }).limit(20),
-    supabase.from("jobs").select("id, title, window_start, status").eq("assignee_person_id", id).gte("window_start", new Date(Date.now() - 86400_000).toISOString()).order("window_start").limit(10),
+    supabase.from("jobs").select("id, title, window_start, status").eq("assignee_person_id", id).gte("window_start", since).order("window_start").limit(10),
   ]);
   const isManager = access.is_owner || access.memberships.some((m) => ["gm", "hk_lead"].includes(m.role));
   return (

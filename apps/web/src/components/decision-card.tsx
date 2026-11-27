@@ -56,7 +56,7 @@ export function DecisionCard({ d }: { d: DecisionView }) {
           {state.status === "error" ? <p role="alert" className="text-sm text-[var(--danger)]">{state.message}</p> : null}
         </form>
       ) : null}
-      {open && !d.canAnswer ? <p className="text-sm text-[var(--muted)]">Waiting for an answer from the person it's assigned to.</p> : null}
+      {open && !d.canAnswer ? <p className="text-sm text-[var(--muted)]">Waiting for an answer from the person it&apos;s assigned to.</p> : null}
       {!open && d.answer ? (
         <p className="text-sm" data-testid="decision-answer">
           Answered <strong>{d.options.find((o) => o.id === d.answer?.option)?.label ?? d.answer.option}</strong>

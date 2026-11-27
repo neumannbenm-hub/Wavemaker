@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { useActionState } from "react";
 import { Button, Input, Select } from "@/components/ui";
 import { createJobs, type NewJobState } from "../actions";
@@ -15,7 +16,7 @@ export function NewJobForm({ properties }: { properties: { id: string; name: str
         <ul className="list-disc pl-5 text-sm">{state.properties?.map((p) => <li key={p}>{p}</li>)}</ul>
         <div className="flex gap-2">
           <Button type="submit" disabled={pending}>Confirm and create jobs</Button>
-          <a href="/jobs/new" className="rounded-lg border border-[var(--border)] px-4 py-2 text-sm">Start over</a>
+          <Link href="/jobs/new" className="rounded-lg border border-[var(--border)] px-4 py-2 text-sm">Start over</Link>
         </div>
       </form>
     );

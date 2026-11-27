@@ -5,19 +5,25 @@ import { Badge, Card } from "@/components/ui";
 import { requireAccess } from "@/lib/access";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
+function windowBounds() {
+  const now = Date.now();
+  return { from: new Date(now - 12 * 3600_000).toISOString(), to: new Date(now + 48 * 3600_000).toISOString() };
+}
+
 /** Field home: my jobs today and tomorrow, in order, with directions. */
 export default async function MyDayPage({ searchParams }: { searchParams: Promise<{ done?: string }> }) {
   const access = await requireAccess();
   const { done } = await searchParams;
   const supabase = await createSupabaseServerClient();
+  const bounds = windowBounds();
   const { data: jobs } = await supabase
     .from("jobs")
     .select("id, title, kind, status, window_start, window_end, scheduled_start, properties(id, name, address, timezone)")
     .eq("assignee_person_id", access.person_id)
     .is("archived_at", null)
     .not("status", "in", "(cancelled)")
-    .gte("window_end", new Date(Date.now() - 12 * 3600_000).toISOString())
-    .lt("window_start", new Date(Date.now() + 48 * 3600_000).toISOString())
+    .gte("window_end", bounds.from)
+    .lt("window_start", bounds.to)
     .order("window_start");
 
   const byDay = new Map<string, NonNullable<typeof jobs>>();

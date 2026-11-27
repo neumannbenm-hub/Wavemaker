@@ -1,5 +1,5 @@
 "use client";
-import { useCallback, useEffect, useState, useTransition } from "react";
+import { useCallback, useEffect, useState, useSyncExternalStore, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Badge } from "@/components/ui";
 import { enqueueUpload, listPending, processQueue, type PendingUpload } from "@/lib/upload-queue";
@@ -14,11 +14,20 @@ export interface ChecklistItemView {
   photoUrls: string[];
 }
 
+function subscribeOnline(cb: () => void) {
+  window.addEventListener("online", cb);
+  window.addEventListener("offline", cb);
+  return () => {
+    window.removeEventListener("online", cb);
+    window.removeEventListener("offline", cb);
+  };
+}
+
 export function Checklist({ items, jobId, propertyId }: { items: ChecklistItemView[]; jobId: string; propertyId: string }) {
   const router = useRouter();
   const [pending, setPending] = useState<PendingUpload[]>([]);
   const [, start] = useTransition();
-  const [online, setOnline] = useState(true);
+  const online = useSyncExternalStore(subscribeOnline, () => navigator.onLine, () => true);
 
   const flush = useCallback(async () => {
     const uploaded = await processQueue(async (u) => {
@@ -30,14 +39,11 @@ export function Checklist({ items, jobId, propertyId }: { items: ChecklistItemVi
   }, [jobId, router]);
 
   useEffect(() => {
-    setOnline(navigator.onLine);
     listPending().then((all) => setPending(all.filter((u) => u.jobId === jobId))).catch(() => {});
-    const on = () => { setOnline(true); void flush(); };
-    const off = () => setOnline(false);
+    const on = () => void flush();
     window.addEventListener("online", on);
-    window.addEventListener("offline", off);
     const timer = setInterval(() => void flush(), 15_000);
-    return () => { window.removeEventListener("online", on); window.removeEventListener("offline", off); clearInterval(timer); };
+    return () => { window.removeEventListener("online", on); clearInterval(timer); };
   }, [flush, jobId]);
 
   async function addPhoto(item: ChecklistItemView, file: File) {
@@ -51,13 +57,11 @@ export function Checklist({ items, jobId, propertyId }: { items: ChecklistItemVi
     await flush();
   }
 
-  let lastSection = "";
   return (
     <div className="space-y-2" data-testid="checklist">
-      {!online ? <p className="rounded-lg bg-amber-500/15 p-2 text-sm">You're offline. Photos are saved on this phone and will upload when you're back online.</p> : null}
-      {items.map((item) => {
-        const header = item.section !== lastSection ? item.section : null;
-        lastSection = item.section;
+      {!online ? <p className="rounded-lg bg-amber-500/15 p-2 text-sm">You&apos;re offline. Photos are saved on this phone and will upload when you&apos;re back online.</p> : null}
+      {items.map((item, i) => {
+        const header = i === 0 || items[i - 1]!.section !== item.section ? item.section : null;
         const waiting = pending.filter((u) => u.runItemId === item.runItemId);
         return (
           <div key={item.runItemId}>
