@@ -20,3 +20,7 @@ One line per decision. Newest at the bottom.
 - 2026-11-27 — Next.js 16 "proxy" (formerly middleware) only refreshes the session and sends signed-out visitors to /login; permissions are checked on each page and by RLS.
 - 2026-11-27 — Redirects are built from NEXT_PUBLIC_SITE_URL, never from the request's Host header.
 - 2026-11-27 — Gitleaks runs before every commit (lefthook) and on the full history in CI; a separate CI check fails if any secret reaches the browser bundle.
+- 2026-11-27 — Every rental gets a property information page, built from the Notion "Property Management Properties" Property DNA pages. Built at the start of Phase 1. (Ben)
+- 2026-11-27 — Notion property info is imported ONCE (dry run first, reviewed by Ben), then edited in the app; Notion becomes a read-only archive. (Ben)
+- 2026-11-27 — Owner Info, Homeowner Info, Revenue & Distribution and Compliance & Insurance are NOT imported for now; they stay in Notion. (Ben)
+- 2026-11-27 — The Notion importer never imports door, lock, guest or admin access codes or the "Codes" pages (hard rule 3); skipped fields are listed in the import report. Closet codes and wifi go only to their restricted fields.
