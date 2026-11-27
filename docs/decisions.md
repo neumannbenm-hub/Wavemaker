@@ -34,3 +34,14 @@ One line per decision. Newest at the bottom.
 - 2026-11-28 — Reservations are a mirror written only by the sync worker; field staff can't see them (guest names) and see their jobs instead.
 - 2026-11-28 — Field staff change job progress only through check-in, check-out, checklist and problem-report functions; only managers assign or edit jobs.
 - 2026-11-28 — No new dependencies for notifications: Twilio and Resend are called over plain HTTPS; web push is a stub until VAPID keys and a push library are approved.
+- 2026-11-28 — Code detector widened: allows up to 30 characters between "code" and the number (catches "Lockbox code for supplies is 9876"). Same change in code and database.
+- 2026-11-28 — Notion import runs in the worker; each property is created in one database transaction (all or nothing). Unknown Notion sub-pages come in as managers-only sections and are flagged in the report.
+- 2026-11-28 — OwnerRez API field names follow the documented v2 API; they are checked against the live API when OwnerRez is connected in Phase 2. MCP tool names and the Playwright browser driver are also Phase 2; until then those modes report "not configured".
+- 2026-11-28 — Stub bookings are laid out around a fixed "anchor" day so they don't shift every midnight; the Owner can simulate a changed or cancelled booking from the health panel (stub mode only).
+- 2026-11-28 — Owner blocks end a turnover window but don't create a turnover. With no next arrival, the window stays open 72 hours (setting).
+- 2026-11-28 — Travel time is a straight-line estimate (road factor 1.3 at 35 mph, plus a 15-minute buffer); all three are settings. A map service can replace it later.
+- 2026-11-28 — Assigning with conflicts never happens silently: the manager sees the conflicts first; "assign anyway" assigns and raises a schedule-conflict decision on the job, routed to the Owner.
+- 2026-11-28 — Twilio webhooks (STOP/START/HELP replies, delivery status) are served by the worker, which verifies Twilio's signature on every request.
+- 2026-11-28 — Texts need opt-in with a texted 6-digit code; while texts aren't live, the code shows on the person's own "Me" page instead.
+- 2026-11-28 — Photos are saved on the phone first and upload when there's signal (retry on reconnect and every 15 seconds). Stored in a private bucket, shown with 10-minute signed links.
+- 2026-11-28 — Web push is recorded but not sent yet: it needs browser push keys and a push library, which need your approval.

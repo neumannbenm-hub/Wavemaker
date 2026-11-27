@@ -4,10 +4,13 @@ The logged-in web app that runs Book and Gather's scheduling, workforce
 planning, hotel operations and AI agents, for the short-term rentals
 (OwnerRez) and the three hotels (Cloudbeds, Mews), on one shared core.
 
-**Status: Phase 0 (scaffold and sign-in).** People can sign in, each role
-sees only what it should, the Owner manages integrations and switches,
-credentials are stored encrypted, and the background worker runs jobs.
-Scheduling, jobs and decisions come in Phase 1.
+**Status: Phase 1 (properties, scheduling, decisions, field app).** Every
+rental has an information page (imported once from Notion, then edited
+here), access codes are encrypted and revealed only to the right people on
+the right days, turnovers are generated from bookings, managers assign work
+on a schedule board with live conflict checks, decisions show up on the
+record they're about, alerts go out by text/email (test mode until you switch
+them on), and cleaners work from their phones. AI agents come in Phase 2.
 
 The rules the app must never break are in [CLAUDE.md](CLAUDE.md). Every
 decision is logged in [docs/decisions.md](docs/decisions.md).
@@ -72,27 +75,54 @@ pnpm dev                 # website at http://127.0.0.1:3000
 pnpm dev:worker          # in a second terminal: the worker
 ```
 
-### Demo script (Phase 0)
+### Demo script (Phase 1)
 
 Sign-in emails don't really get sent locally. They land in the email
 catcher at **http://127.0.0.1:54324**. Open the newest email and click the link.
+Start the worker too (`pnpm dev:worker`): it syncs fake bookings every few minutes.
 
-1. Go to http://127.0.0.1:3000 and you're sent to **Sign in**.
-2. Sign in as `cleaner1@sample.test`. You see only **Sample Lakeview Cottage** and no Settings link.
-   Typing `/settings` in the address bar sends you back home.
-3. Sign out, and sign in as `gm.hotel@sample.test`. You see only **Sample Hotel A**.
-4. Sign out, and sign in as `hk.lead@sample.test`. You see the three sample rentals; the archived one is marked read-only.
-5. Sign out, and sign in as `owner@sample.test`. You're asked to set up two-step
-   verification: scan the QR code with an authenticator app and enter the code.
-   Now you see all 5 sample properties, plus **Settings** and **Audit log**.
-6. **Settings → Integrations:** OwnerRez says "Read-only, always". Save a
-   made-up key on Turno; it shows "Saved and encrypted" and is never displayed
-   again. Turn Turno writes on and off.
-7. **Settings → System check:** press **Run test job**. Status goes to
-   **completed** once the worker has run it.
-8. **Audit log:** every change you made is listed, with before and after.
-   Closet codes show as `[restricted]`.
-9. Switch the language to **Español** in the header, and the main screens change.
+**As the Owner** (`owner@sample.test`; first time, set up two-step verification):
+
+1. **Settings → Integrations → OwnerRez → Sync now.** Within seconds the health
+   panel shows a successful sync. "Sample Bayview Cottage" appears under
+   *Listings with no property in the app yet*, with a **Create property** link.
+2. **Schedule.** Turnovers appear for the sample rentals. One at Sample Dune
+   House is flagged **window too short** (an early check-in).
+3. **Settings → Integrations → Simulate a booking change** (stub only): cancel a
+   booking. After the sync, its turnover is cancelled and the previous
+   turnover's window grows.
+4. **Settings → Notion import → Run dry run.** Check the report (4 fake
+   properties, codes shown only as dots, owner pages skipped), type IMPORT and
+   approve. The properties appear under **Properties**, with their sections,
+   wifi and encrypted codes. Press **Reveal** on a code; the reveal is logged.
+5. **Properties → Add property.** Create one; it starts with the standard
+   sections and a "missing information" list. Try typing "door code 1234" into
+   a section: it's refused. Add the code under **Access codes** instead.
+
+**As the housekeeping lead** (`hk.lead@sample.test`):
+
+6. **Schedule → By person.** Drag a turnover onto *Test Cleaner 1*. Drag a
+   second, overlapping job onto them: a conflict box explains why. Choose
+   **Assign anyway**: the job gets a red **decision** badge.
+
+**Back as the Owner:**
+
+7. **Home → Needs your attention** lists the conflict. Click it: it opens on the
+   job itself. Answer **Unassign** right there. The schedule updates, and the
+   answer is in the **Audit log**.
+
+**As the cleaner, on a phone** (`cleaner1@sample.test`; or narrow your browser):
+
+8. **Me → Text alerts:** enter a number and tick the consent box. Texts aren't
+   live, so the 6-digit code appears under *Recent alerts to me*. Enter it.
+9. **My day → the job → Check in.** Codes for the property can be revealed today.
+   Try **Finish job**: it's blocked until every item is ticked and every
+   required photo is added. Add photos (turn on airplane mode for one: it waits
+   and uploads when you're back). Report a problem marked urgent. Finish the job.
+
+Reminders and escalation run on their own: an unanswered decision reminds the
+Owner halfway to its due time and escalates at the due time (by text, push
+and email, respecting quiet hours). Replying STOP to a text turns texts off at once.
 
 Sample sign-ins: `owner@`, `gm.hotel@`, `hk.lead@`, `cleaner1@`,
 `maintenance1@`, `contractor1@`, `frontdesk1@` (all `@sample.test`). All
@@ -117,8 +147,9 @@ chat or into a file in this repo. Enter each one only where listed.
    `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (Supabase → Project Settings → API),
    `NEXT_PUBLIC_SITE_URL` (your app address), `DATABASE_URL` (Supabase → Connect → Session pooler).
 3. **Railway** (railway.com, Hobby plan to start): new project → deploy from GitHub repo. It uses
-   `apps/worker/railway.json` and `apps/worker/Dockerfile`. Add the variables `DATABASE_URL` and `LOG_LEVEL=info`.
-   Health check: `/health`.
+   `apps/worker/railway.json` and `apps/worker/Dockerfile`. Add the variables `DATABASE_URL`,
+   `PUBLIC_APP_URL` (your app address), `WORKER_PUBLIC_URL` (the address Railway gives the worker) and
+   `LOG_LEVEL=info`. Health check: `/health`.
 4. In the app as Owner: **Settings → System check → Run test job**, which proves the website, database and worker are connected.
 
 ### Where every key goes
@@ -129,7 +160,9 @@ chat or into a file in this repo. Enter each one only where listed.
 | `DATABASE_URL` | Vercel **and** Railway environment variables |
 | Resend API key | Supabase → Auth → SMTP (and Railway, Phase 1) |
 | `XAI_API_KEY` (Grok) | Vercel and Railway (Phase 2) |
-| Twilio SID, token, number | Railway (Phase 1, after A2P 10DLC approval) |
+| Twilio SID, token, number | Railway (after A2P 10DLC approval) |
+| `RESEND_FROM` | Railway |
+| `PUBLIC_APP_URL`, `WORKER_PUBLIC_URL` | Railway |
 | OwnerRez, Turno, Cloudbeds, Mews, Gmail, … | **In the app: Settings → Integrations** (encrypted in Supabase Vault) |
 
 ### Text alerts: A2P 10DLC (Phase 1, you do this)
@@ -139,15 +172,31 @@ register your **brand** and a **campaign** ("staff alerts to opted-in
 employees and contractors") before texts go to real phones. Until it's
 approved, the app keeps texts in stub/test mode.
 
+When it's approved: add `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN` and
+`TWILIO_FROM_NUMBER` to Railway; in the Twilio console set the number's
+"A message comes in" webhook to `<WORKER_PUBLIC_URL>/twilio/inbound`; then turn
+on **sms.live** in Settings → Feature switches. Staff still have to opt in
+themselves on their **Me** page.
+
+### Connecting Notion for the one-time import
+
+1. In Notion: **Settings → Connections → Develop or manage integrations → New
+   integration** (internal, read content only). Copy its token.
+2. On the **Property Management Properties** page: **••• → Connections → Add**
+   your integration (this shares that page and everything under it).
+3. In the app: **Settings → Integrations → Notion**: mode **API**, paste the
+   token, save. Then **Settings → Notion import**: paste the page link, run the
+   dry run, review, approve.
+
 ---
 
 ## Safety checks that run automatically
 
 | Check | Command | Proves |
 |---|---|---|
-| Unit tests | `pnpm test` | Access-code detection, log redaction, OwnerRez read-only in API, MCP and browser modes |
-| Database tests | `pnpm test:db` | RLS on every table, each role's visibility, no deletes, door codes rejected, OwnerRez writes impossible, credentials unreadable |
-| End-to-end | `pnpm test:e2e` | Sign-in per role, MFA for the Owner, write-only credentials, the worker completing a job |
+| Unit tests | `pnpm test` | Code detection and redaction; OwnerRez read-only in stub, API, MCP and browser modes (same contract tests); Notion parsing; turnover windows and time zones; conflict checks; quiet hours; retries and rate limits; Twilio signatures |
+| Database tests | `pnpm test:db` | RLS on every table, who sees what, no deletes, codes only in the encrypted store, reveal rules and logging, idempotent sync, decision routing |
+| End-to-end | `pnpm test:e2e` | Sign-in and MFA, Notion import, Add property and codes, drag-and-drop conflicts answered on the job, text opt-in and STOP, reminders and escalation, a cleaner finishing a job on a phone (incl. offline photo) |
 | OwnerRez guard | `pnpm check:guards` | No code can send a non-GET request to OwnerRez or register a webhook there |
 | Secret scan | gitleaks (CI and pre-commit) | No keys committed, anywhere in history |
 | Bundle check | `node scripts/check-client-bundle.mjs` | No secret reaches the browser |
