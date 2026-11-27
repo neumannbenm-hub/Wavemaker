@@ -1,0 +1,12 @@
+# Secret scan (prompt rule 7). Runs before every commit (lefthook) and in CI.
+title = "Book and Gather Ops secret scan"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Generated files only. Never allowlist a real key."
+paths = [
+  '''pnpm-lock\.yaml''',
+  '''packages/db/src/database\.types\.ts''',
+]

@@ -1,0 +1,22 @@
+# Decisions
+
+One line per decision. Newest at the bottom.
+
+- 2026-11-27 — This build prompt is the full spec; there is no separate Nov 16 document to follow. (Ben)
+- 2026-11-27 — Sign-in is email magic link only (no Google sign-in); staff aren't on a company Google domain. (Ben)
+- 2026-11-27 — Sign-in is invite-only: the Owner adds people; unknown emails can't create accounts.
+- 2026-11-27 — MFA uses an authenticator app (TOTP), required for the Owner and anyone with all-property access, and enforced in the database (RLS returns nothing until MFA is passed).
+- 2026-11-27 — Decision routing default: everything goes to Ben; reminder at 50% of time to due, escalation at due. GM delegation is a later setting. (Ben)
+- 2026-11-27 — Ben will create a separate read-only OwnerRez user for browser-login mode, as a second layer on top of the code guards. (Ben)
+- 2026-11-27 — AI agents run on Grok (xAI API, billed separately from the consumer Grok subscription), behind a swappable LlmProvider adapter. Replaces Anthropic in the original stack. (Ben)
+- 2026-11-27 — Build free first: local Supabase, local worker, stub integrations and SMS; sign up for Supabase Pro, Vercel Pro and Railway at go-live. (Ben)
+- 2026-11-27 — Monorepo with pnpm workspaces: apps/web, apps/worker, packages/core, db, integrations, agents.
+- 2026-11-27 — Hard rules renumbered 1–11 in CLAUDE.md (the prompt listed rule 11 between 8 and 9).
+- 2026-11-27 — Every table goes through app.setup_table(): RLS on, grants revoked, no delete trigger, access-code trigger, audit trigger. A database test fails if a table is missed.
+- 2026-11-27 — Closet codes and wifi passwords live only in property_access_info, and are masked in the audit log.
+- 2026-11-27 — Phase 0 property_access_info is visible to all field roles at that property; Phase 1 narrows cleaners and contractors to properties where they have an assigned job.
+- 2026-11-27 — The web app only enqueues jobs (pg-boss, same Postgres); the Railway worker runs them. Worker runs TypeScript directly with tsx.
+- 2026-11-27 — Phase 0 uses a few hand-written UI components in shadcn style; full shadcn/ui components are added in Phase 1 when screens need them.
+- 2026-11-27 — Next.js 16 "proxy" (formerly middleware) only refreshes the session and sends signed-out visitors to /login; permissions are checked on each page and by RLS.
+- 2026-11-27 — Redirects are built from NEXT_PUBLIC_SITE_URL, never from the request's Host header.
+- 2026-11-27 — Gitleaks runs before every commit (lefthook) and on the full history in CI; a separate CI check fails if any secret reaches the browser bundle.

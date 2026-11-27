@@ -1,0 +1,20 @@
+{
+  "name": "@bg/worker",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch --env-file-if-exists=../../.env.local src/index.ts",
+    "start": "tsx src/index.ts",
+    "typecheck": "tsc -p .",
+    "lint": "eslint src"
+  },
+  "dependencies": {
+    "@bg/core": "workspace:*",
+    "@bg/integrations": "workspace:*",
+    "pg-boss": "12.38.2",
+    "tsx": "4.23.15"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.5"
+  }
+}
