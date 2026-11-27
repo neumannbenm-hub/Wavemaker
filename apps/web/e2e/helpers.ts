@@ -96,3 +96,31 @@ export async function makeOverlappingJobs(): Promise<[string, string]> {
     returning id`);
   return [rows[0]!.id, rows[1]!.id];
 }
+
+/** Ask the worker to run a queue now (e.g. the decision sweep) and wait for it to finish. */
+export async function runQueue(name: string, data: object = {}): Promise<void> {
+  const boss = new PgBoss({ connectionString: DB_URL, supervise: false, schedule: false, migrate: false, createSchema: false, registerInstance: false });
+  await boss.start();
+  try {
+    const id = await boss.send(name, data);
+    for (let i = 0; i < 60; i++) {
+      const job = id ? await boss.getJobById(name, id) : null;
+      if (job && ["completed", "failed"].includes(job.state)) return;
+      await new Promise((r) => setTimeout(r, 500));
+    }
+    throw new Error(`Queue ${name} did not finish`);
+  } finally {
+    await boss.stop({ graceful: false });
+  }
+}
+
+/** Wait for a condition checked with SQL. */
+export async function waitForSql(text: string, values: unknown[] = [], timeoutMs = 20_000): Promise<Record<string, unknown>[]> {
+  const until = Date.now() + timeoutMs;
+  for (;;) {
+    const rows = await sql(text, values);
+    if (rows.length > 0) return rows;
+    if (Date.now() > until) throw new Error(`Timed out waiting for: ${text}`);
+    await new Promise((r) => setTimeout(r, 500));
+  }
+}

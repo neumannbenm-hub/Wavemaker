@@ -13,7 +13,6 @@
   "dependencies": {
     "@bg/core": "workspace:*",
     "@bg/db": "workspace:*",
-    "@bg/integrations": "workspace:*",
     "@supabase/ssr": "0.12.7",
     "@supabase/supabase-js": "2.119.0",
     "next": "16.4.6",
@@ -25,6 +24,7 @@
     "zod": "4.6.7"
   },
   "devDependencies": {
+    "@bg/integrations": "workspace:*",
     "@playwright/test": "1.63.0",
     "@tailwindcss/postcss": "4.3.5",
     "@types/react": "19.3.0",

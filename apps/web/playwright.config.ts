@@ -27,7 +27,14 @@ export default defineConfig({
       url: "http://127.0.0.1:8080/health",
       reuseExistingServer: !process.env.CI,
       timeout: 60_000,
-      env: { DATABASE_URL: process.env.DATABASE_URL ?? "postgresql://postgres:postgres@127.0.0.1:54322/postgres", PORT: "8080" },
+      env: {
+        DATABASE_URL: process.env.DATABASE_URL ?? "postgresql://postgres:postgres@127.0.0.1:54322/postgres",
+        PORT: "8080",
+        // Test-only values so the Twilio webhook signature check can be exercised. Not real credentials.
+        TWILIO_AUTH_TOKEN: "test-token-not-real",
+        WORKER_PUBLIC_URL: "http://127.0.0.1:8080",
+        PUBLIC_APP_URL: "http://127.0.0.1:3000",
+      },
     },
   ],
 });
