@@ -1,27 +1,225 @@
 @import "tailwindcss";
 
+/*
+ * Book N' Gather design tokens.
+ * Brand: slate #3E5264, cream #F2E5D7, mist #D5DDE2 (from bookngather.com).
+ * Headings: Averia Serif Libre. Body: Source Serif 4. 9px corners.
+ * Every color in the app comes from these tokens, so a re-skin is one file.
+ */
 :root {
-  --bg: #f7f7f5;
-  --fg: #1c1c1a;
-  --muted: #6b6b66;
+  --slate: #3e5264;
+  --slate-deep: #2c3b49;
+  --cream: #f2e5d7;
+  --mist: #d5dde2;
+
+  --bg: #faf6f1;
   --card: #ffffff;
-  --border: #e2e2dc;
-  --accent: #1f5f8b;
-  --danger: #b42318;
+  --subtle: #f6efe6;
+  --fg: #2c3b49;
+  --muted: #5f6f7d;
+  --border: #e4dcd1;
+  --border-strong: #cfc4b6;
+  --accent: #3e5264;
+  --accent-fg: #f8f1e8;
+  --accent-soft: #e6ebef;
+  --focus: #3e5264;
+
+  --good: #2f6f4f;
+  --good-soft: #e3efe7;
+  --warn: #8a5300;
+  --warn-soft: #f8ecd6;
+  --danger: #a8321f;
+  --danger-soft: #f7e1dc;
+  --info: #335d80;
+  --info-soft: #e2ebf3;
+  --violet: #5b4a85;
+  --violet-soft: #ebe6f4;
+
+  --sidebar: #3e5264;
+  --sidebar-fg: #f2e5d7;
+  --sidebar-muted: #b9c5ce;
+  --sidebar-active: #2c3b49;
+
+  --radius: 9px;
+  --shadow: 0 1px 2px rgb(44 59 73 / 0.06), 0 1px 1px rgb(44 59 73 / 0.04);
 }
+
 @media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #141413;
-    --fg: #ececea;
-    --muted: #a0a09a;
-    --card: #1e1e1c;
-    --border: #33332f;
-    --accent: #6aa9d6;
-    --danger: #f97066;
+  :root:not([data-theme="light"]) {
+    --bg: #1a222a;
+    --card: #222c36;
+    --subtle: #283440;
+    --fg: #efe7dc;
+    --muted: #a6b3be;
+    --border: #34424f;
+    --border-strong: #465665;
+    --accent: #f2e5d7;
+    --accent-fg: #26323e;
+    --accent-soft: #2f3c49;
+    --focus: #f2e5d7;
+    --good: #7cc49b;
+    --good-soft: #1f3a2d;
+    --warn: #e7b25f;
+    --warn-soft: #3b2f1a;
+    --danger: #f08b79;
+    --danger-soft: #42241f;
+    --info: #9cc2e2;
+    --info-soft: #1f3344;
+    --violet: #bcaee6;
+    --violet-soft: #2e2943;
+    --sidebar: #141b21;
+    --sidebar-fg: #f2e5d7;
+    --sidebar-muted: #93a1ad;
+    --sidebar-active: #26323e;
+    --shadow: none;
   }
+}
+
+@theme inline {
+  --font-display: var(--font-averia), Georgia, serif;
+  --font-body: var(--font-source-serif), Georgia, serif;
+  --color-bg: var(--bg);
+  --color-card: var(--card);
+  --color-subtle: var(--subtle);
+  --color-fg: var(--fg);
+  --color-muted: var(--muted);
+  --color-line: var(--border);
+  --color-accent: var(--accent);
+  --color-accent-fg: var(--accent-fg);
+  --color-accent-soft: var(--accent-soft);
+  --color-good: var(--good);
+  --color-good-soft: var(--good-soft);
+  --color-warn: var(--warn);
+  --color-warn-soft: var(--warn-soft);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-info: var(--info);
+  --color-info-soft: var(--info-soft);
+  --color-violet: var(--violet);
+  --color-violet-soft: var(--violet-soft);
+  --color-cream: var(--cream);
+  --color-mist: var(--mist);
+  --color-slate: var(--slate);
+  --radius-brand: var(--radius);
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
 }
 body {
   background: var(--bg);
   color: var(--fg);
-  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-family: var(--font-body);
+  font-size: 15px;
+  line-height: 1.5;
+  font-optical-sizing: auto;
+}
+h1,
+h2,
+h3,
+h4,
+.font-display {
+  font-family: var(--font-display);
+  font-weight: 400;
+  letter-spacing: 0.01em;
+}
+
+/* Links inside content: brand color with a quiet underline. */
+a.link,
+.prose-links a {
+  color: var(--accent);
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--accent) 35%, transparent);
+  text-underline-offset: 3px;
+}
+a.link:hover,
+.prose-links a:hover {
+  text-decoration-color: var(--accent);
+}
+
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+/* Collapsible edit panels (<details>) look like a quiet button row. */
+details.panel > summary {
+  list-style: none;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--accent);
+  padding: 0.25rem 0;
+}
+details.panel > summary::-webkit-details-marker {
+  display: none;
+}
+details.panel > summary::before {
+  content: "";
+  width: 0.45rem;
+  height: 0.45rem;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(-45deg);
+  transition: transform 0.15s;
+}
+details.panel[open] > summary::before {
+  transform: rotate(45deg);
+}
+details.panel[open] > summary {
+  margin-bottom: 0.5rem;
+}
+
+/* Data tables */
+table.data {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 0.875rem;
+}
+table.data th {
+  text-align: left;
+  font-weight: 600;
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+  padding: 0.6rem 0.75rem;
+  border-bottom: 1px solid var(--border);
+  background: var(--subtle);
+}
+table.data td {
+  padding: 0.6rem 0.75rem;
+  border-bottom: 1px solid var(--border);
+  vertical-align: top;
+}
+table.data tbody tr:last-child td {
+  border-bottom: 0;
+}
+table.data tbody tr:hover td {
+  background: color-mix(in srgb, var(--subtle) 60%, transparent);
+}
+
+/* Leave room for the phone tab bar. */
+@media (max-width: 1023px) {
+  .pb-tabbar {
+    padding-bottom: calc(5rem + env(safe-area-inset-bottom));
+  }
+}
+
+/* Form labels written as <label className="block">Text<Input/></label> */
+label.block {
+  font-weight: 600;
+}
+label.block > :is(input, select, textarea) {
+  margin-top: 0.3rem;
+  font-weight: 400;
+}
+input[type="checkbox"],
+input[type="radio"] {
+  accent-color: var(--accent);
 }

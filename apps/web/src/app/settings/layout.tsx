@@ -1,19 +1,19 @@
-import Link from "next/link";
 import { AppShell } from "@/components/app-shell";
+import { TabNav } from "@/components/tab-nav";
+import { PageHeader } from "@/components/ui";
 import { requireOwner } from "@/lib/access";
 
 export default async function SettingsLayout({ children }: { children: React.ReactNode }) {
   const access = await requireOwner();
   return (
     <AppShell access={access}>
-      <h1 className="mb-1 text-2xl font-semibold">Settings</h1>
-      <p className="mb-4 text-sm text-[var(--muted)]">Owner only. Every change here is recorded in the audit log.</p>
-      <nav className="mb-6 flex flex-wrap gap-4 text-sm">
-        <Link href="/settings/integrations" className="underline">Integrations</Link>
-        <Link href="/settings/flags" className="underline">Feature switches</Link>
-        <Link href="/settings/notion-import" className="underline">Notion import</Link>
-        <Link href="/settings/system" className="underline">System check</Link>
-      </nav>
+      <PageHeader title="Settings" description="Owner only. Every change here is recorded in the audit log." />
+      <TabNav label="Settings" items={[
+        { href: "/settings/integrations", label: "Integrations" },
+        { href: "/settings/flags", label: "Feature switches" },
+        { href: "/settings/notion-import", label: "Notion import" },
+        { href: "/settings/system", label: "System check" },
+      ]} />
       {children}
     </AppShell>
   );

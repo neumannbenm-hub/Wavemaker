@@ -45,3 +45,7 @@ One line per decision. Newest at the bottom.
 - 2026-11-28 — Texts need opt-in with a texted 6-digit code; while texts aren't live, the code shows on the person's own "Me" page instead.
 - 2026-11-28 — Photos are saved on the phone first and upload when there's signal (retry on reconnect and every 15 seconds). Stored in a private bucket, shown with 10-minute signed links.
 - 2026-11-28 — Web push is recorded but not sent yet: it needs browser push keys and a push library, which need your approval.
+- 2026-11-28 — Build order changed (Ben): finish the UI design and every non-AI feature before adding AI agents. OwnerRez and Turno stay on fake (stub) data for now; live connections come later. Order: design pass → workforce planning → tickets, supplies, claims and vendors screens → hotel platform (5a–5g) → live connections → AI agents.
+- 2026-11-28 — The app uses the Book N' Gather brand (Ben): slate #3E5264, cream #F2E5D7, mist #D5DDE2; Averia Serif Libre headings, Source Serif 4 body, 9px corners. All colors are tokens in apps/web/src/app/globals.css (one file to re-skin), with a matching dark mode.
+- 2026-11-28 — Brand fonts load through Next.js's built-in font loader (self-hosted at build time); no new dependency.
+- 2026-11-28 — Navigation: slate sidebar on computers; top bar with a full menu plus a bottom tab bar on phones. A "BG" wordmark stands in until Ben uploads the logo file.

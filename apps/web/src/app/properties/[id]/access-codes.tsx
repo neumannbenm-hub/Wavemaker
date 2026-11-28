@@ -35,12 +35,12 @@ export function AccessCodeList({ codes }: { codes: CodeRow[] }) {
 
   return (
     <div>
-      <ul className="divide-y divide-[var(--border)]" data-testid="access-codes">
+      <ul className="divide-y divide-line" data-testid="access-codes">
         {codes.map((c) => (
           <li key={c.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
             <div>
               <p className="font-medium">{c.label} <Badge>{c.kindLabel}</Badge></p>
-              {c.location ? <p className="text-sm text-[var(--muted)]">{c.location}</p> : null}
+              {c.location ? <p className="text-sm text-muted">{c.location}</p> : null}
             </div>
             <div className="flex items-center gap-3">
               <span className="font-mono text-lg tracking-widest" data-testid={`code-value-${c.label}`}>
@@ -55,8 +55,8 @@ export function AccessCodeList({ codes }: { codes: CodeRow[] }) {
           </li>
         ))}
       </ul>
-      {error ? <p role="alert" className="mt-2 text-sm text-[var(--danger)]">{error}</p> : null}
-      <p className="mt-2 text-xs text-[var(--muted)]">Every reveal is recorded. Codes hide again after a minute.</p>
+      {error ? <p role="alert" className="mt-2 text-sm text-danger">{error}</p> : null}
+      <p className="mt-2 text-xs text-muted">Every reveal is recorded. Codes hide again after a minute.</p>
     </div>
   );
 }

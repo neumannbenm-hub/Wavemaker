@@ -16,7 +16,7 @@ export function NewJobForm({ properties }: { properties: { id: string; name: str
         <ul className="list-disc pl-5 text-sm">{state.properties?.map((p) => <li key={p}>{p}</li>)}</ul>
         <div className="flex gap-2">
           <Button type="submit" disabled={pending}>Confirm and create jobs</Button>
-          <Link href="/jobs/new" className="rounded-lg border border-[var(--border)] px-4 py-2 text-sm">Start over</Link>
+          <Link href="/jobs/new" className="rounded-brand border border-line px-4 py-2 text-sm">Start over</Link>
         </div>
       </form>
     );
@@ -47,10 +47,10 @@ export function NewJobForm({ properties }: { properties: { id: string; name: str
           ))}
         </div>
       </fieldset>
-      <label className="block text-sm">Notes<textarea name="notes" rows={3} className="w-full rounded-lg border border-[var(--border)] bg-transparent p-2" /></label>
+      <label className="block text-sm">Notes<textarea name="notes" rows={3} className="w-full rounded-brand border border-line bg-card px-3 py-2 text-[15px] font-normal focus:border-accent focus:outline-none" /></label>
       <Button type="submit" disabled={pending}>Create</Button>
-      {state.status === "error" ? <p role="alert" className="text-sm text-[var(--danger)]">{state.message}</p> : null}
-      {state.status === "ok" ? <p role="status" className="text-sm text-green-700">{state.message}</p> : null}
+      {state.status === "error" ? <p role="alert" className="text-sm text-danger">{state.message}</p> : null}
+      {state.status === "ok" ? <p role="status" className="text-sm font-semibold text-good">{state.message}</p> : null}
     </form>
   );
 }

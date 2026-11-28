@@ -51,7 +51,7 @@ export function MfaForm() {
 
   return (
     <form onSubmit={verify} className="space-y-3">
-      <p className="text-sm text-[var(--muted)]">{qr ? t("enrollIntro") : t("verifyIntro")}</p>
+      <p className="text-sm text-muted">{qr ? t("enrollIntro") : t("verifyIntro")}</p>
       {qr ? (
         <div className="space-y-2">
           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -59,10 +59,10 @@ export function MfaForm() {
           {secret ? <p className="break-all text-center font-mono text-xs" data-testid="totp-secret">{secret}</p> : null}
         </div>
       ) : null}
-      <label className="block text-sm font-medium" htmlFor="code">{t("code")}</label>
-      <Input id="code" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} value={code} onChange={(e) => setCode(e.target.value)} required />
-      {error ? <p className="text-sm text-[var(--danger)]">{t("error")}</p> : null}
-      <Button type="submit" disabled={busy || !factorId} className="w-full">{t("verify")}</Button>
+      <label className="block text-sm font-semibold" htmlFor="code">{t("code")}</label>
+      <Input id="code" className="text-center font-mono text-xl tracking-[0.4em]" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} value={code} onChange={(e) => setCode(e.target.value)} required />
+      {error ? <p className="text-sm text-danger">{t("error")}</p> : null}
+      <Button type="submit" size="lg" disabled={busy || !factorId} className="w-full">{t("verify")}</Button>
     </form>
   );
 }

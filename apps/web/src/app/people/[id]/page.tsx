@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 import { ActionForm } from "@/components/action-form";
 import { AppShell } from "@/components/app-shell";
 import { AvailabilityForm } from "@/components/availability-form";
-import { Badge, Button, Card, Input } from "@/components/ui";
+import { Badge, Button, Card, Input, PageHeader } from "@/components/ui";
 import { requireAccess } from "@/lib/access";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { decideTimeOff, saveSkills } from "../actions";
@@ -27,9 +27,9 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
   const isManager = access.is_owner || access.memberships.some((m) => ["gm", "hk_lead"].includes(m.role));
   return (
     <AppShell access={access}>
-      <h1 className="text-2xl font-semibold">{person.full_name}</h1>
-      <p className="mb-4 text-sm text-[var(--muted)]">{[person.email, person.phone, person.employment_type].filter(Boolean).join(" · ")}</p>
-      <div className="grid gap-4 md:grid-cols-2">
+      <PageHeader back={{ href: "/people", label: "People" }} title={person.full_name}
+        description={[person.email, person.phone, person.employment_type].filter(Boolean).join(" · ")} />
+      <div className="grid gap-5 md:grid-cols-2">
         <Card title="Skills">
           <p className="mb-2 flex flex-wrap gap-1">{(person.skills ?? []).map((s: string) => <Badge key={s}>{s}</Badge>)}</p>
           {access.is_owner ? (
@@ -40,8 +40,8 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
           ) : null}
         </Card>
         <Card title="Upcoming jobs">
-          <ul className="space-y-1 text-sm">{(jobs ?? []).map((j) => <li key={j.id}><a className="underline" href={`/jobs/${j.id}`}>{j.title}</a> · {new Date(j.window_start).toLocaleString()} · {j.status}</li>)}</ul>
-          {(jobs ?? []).length === 0 ? <p className="text-sm text-[var(--muted)]">None.</p> : null}
+          <ul className="space-y-1 text-sm">{(jobs ?? []).map((j) => <li key={j.id}><a className="link" href={`/jobs/${j.id}`}>{j.title}</a> · {new Date(j.window_start).toLocaleString()} · {j.status}</li>)}</ul>
+          {(jobs ?? []).length === 0 ? <p className="text-sm text-muted">None.</p> : null}
         </Card>
         <Card title="Weekly availability">
           {isManager || person.id === access.person_id ? <AvailabilityForm personId={person.id} rules={rules ?? []} /> : null}
@@ -52,7 +52,7 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
               <li key={t.id} className="flex flex-wrap items-center gap-2">
                 <span>{new Date(t.starts_at).toLocaleDateString()} → {new Date(new Date(t.ends_at).getTime() - 1).toLocaleDateString()}</span>
                 <Badge tone={t.status === "approved" ? "good" : t.status === "denied" ? "bad" : "warn"}>{t.status}</Badge>
-                {t.reason ? <span className="text-[var(--muted)]">{t.reason}</span> : null}
+                {t.reason ? <span className="text-muted">{t.reason}</span> : null}
                 {isManager && t.status === "requested" ? (
                   <form action={decideTimeOff} className="flex gap-1">
                     <input type="hidden" name="time_off_id" value={t.id} />
@@ -63,7 +63,7 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
               </li>
             ))}
           </ul>
-          {(off ?? []).length === 0 ? <p className="text-sm text-[var(--muted)]">None.</p> : null}
+          {(off ?? []).length === 0 ? <p className="text-sm text-muted">None.</p> : null}
         </Card>
       </div>
     </AppShell>

@@ -12,7 +12,7 @@ export async function FieldPanel({ jobId, status }: { jobId: string; status: str
         {["scheduled", "accepted"].includes(status) ? (
           <form action={checkIn}><input type="hidden" name="job_id" value={jobId} /><Button type="submit">Check in</Button></form>
         ) : null}
-        {status === "in_progress" ? <a href={`/field/jobs/${jobId}`} className="rounded-lg bg-[var(--accent)] px-4 py-2 text-sm font-medium text-white">Open checklist</a> : null}
+        {status === "in_progress" ? <a href={`/field/jobs/${jobId}`} className="inline-flex min-h-10 items-center rounded-brand bg-accent px-4 text-sm font-semibold text-accent-fg">Open checklist</a> : null}
       </div>
     </Card>
   );

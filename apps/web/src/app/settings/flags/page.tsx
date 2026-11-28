@@ -7,12 +7,12 @@ export default async function FlagsPage() {
   const { data: flags } = await supabase.from("feature_flags").select("id, key, enabled, description").order("key");
   return (
     <Card title="Feature switches">
-      <ul className="divide-y divide-[var(--border)]">
+      <ul className="divide-y divide-line">
         {(flags ?? []).map((f) => (
           <li key={f.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
             <div>
               <p className="font-mono text-sm">{f.key}</p>
-              <p className="text-sm text-[var(--muted)]">{f.description}</p>
+              <p className="text-sm text-muted">{f.description}</p>
             </div>
             <form action={setFlag} className="flex items-center gap-2">
               <input type="hidden" name="id" value={f.id} />

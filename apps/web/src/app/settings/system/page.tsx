@@ -12,10 +12,10 @@ export default function SystemPage() {
   return (
     <div className="space-y-4">
       <Card title="Platform keys">
-        <p className="mb-3 text-sm text-[var(--muted)]">These are entered in Vercel and Railway, not here. This page only shows whether each is set.</p>
+        <p className="mb-3 text-sm text-muted">These are entered in Vercel and Railway, not here. This page only shows whether each is set.</p>
         <ul className="space-y-2 text-sm">
           {rows.map(([name, ok, note]) => (
-            <li key={name}><strong>{ok ? "Set" : "Not set"}</strong> · {name} <span className="text-[var(--muted)]">{note}</span></li>
+            <li key={name}><strong>{ok ? "Set" : "Not set"}</strong> · {name} <span className="text-muted">{note}</span></li>
           ))}
         </ul>
       </Card>

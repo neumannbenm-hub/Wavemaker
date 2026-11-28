@@ -2,7 +2,7 @@ import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { localDate, localTime, zonedTimeToUtc } from "@bg/core";
 import { AppShell } from "@/components/app-shell";
-import { Badge, Card } from "@/components/ui";
+import { Badge, Card, EmptyState, LinkButton, PageHeader, StatTile, StatusBadge } from "@/components/ui";
 import { requireAccess } from "@/lib/access";
 import { attentionItems } from "@/lib/server/attention";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -27,70 +27,98 @@ export default async function HomePage() {
   ]);
   const myJobs = (todayJobs ?? []).filter((j) => isManager || j.assignee_person_id === access.person_id);
 
+  const fmtDue = (iso: string) => new Date(iso).toLocaleString("en-US", { weekday: "short", hour: "numeric", minute: "2-digit", timeZone: TZ });
+  const today = new Date().toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", timeZone: TZ });
+  const unassignedCount = (unassigned ?? []).length;
+  const overdueCount = (overdue ?? []).length;
+
   return (
     <AppShell access={access} attentionCount={attention.length}>
-      <h1 className="mb-4 text-2xl font-semibold">{t("home.welcome", { name: access.full_name })}</h1>
-      <div className="grid gap-4 md:grid-cols-2">
-        {isManager || attention.length > 0 ? (
-          <Card title={<span className="flex items-center gap-2">Needs your attention <Badge tone={attention.length ? "bad" : "good"}>{attention.length}</Badge></span>}>
-            <ul className="space-y-2 text-sm" data-testid="attention-list">
-              {attention.map((a) => (
-                <li key={a.id} className="flex flex-wrap items-center gap-2">
-                  <Link className="underline" href={a.href}>{a.title}</Link>
-                  <Badge tone={a.urgency === "urgent" ? "bad" : a.urgency === "high" ? "warn" : "neutral"}>{a.urgency}</Badge>
-                  {a.dueAt ? <span className="text-xs text-[var(--muted)]">due {new Date(a.dueAt).toLocaleString()}</span> : null}
+      <PageHeader eyebrow={today} title={t("home.welcome", { name: access.full_name })}
+        actions={isManager ? <><LinkButton href="/schedule" variant="secondary">Open schedule</LinkButton><LinkButton href="/jobs/new">New job</LinkButton></> : null} />
+
+      {isManager ? (
+        <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <StatTile label="Needs you" value={attention.length} tone={attention.length ? "bad" : "good"} hint={attention.length ? "decisions waiting" : "all clear"} />
+          <StatTile label="Jobs today" value={myJobs.length} href="/schedule?view=day" />
+          <StatTile label="Unassigned" value={unassignedCount} tone={unassignedCount ? "warn" : "default"} href="/schedule" hint="upcoming jobs" />
+          <StatTile label="Overdue" value={overdueCount} tone={overdueCount ? "bad" : "default"} hint="open items" />
+        </div>
+      ) : null}
+
+      <div className="grid gap-5 lg:grid-cols-5">
+        <div className="space-y-5 lg:col-span-3">
+          {isManager || attention.length > 0 ? (
+            <Card title={<span className="flex items-center gap-2">Needs your attention <Badge tone={attention.length ? "bad" : "good"}>{attention.length}</Badge></span>}
+              description="Each one opens on the record it's about.">
+              <ul className="divide-y divide-line" data-testid="attention-list">
+                {attention.map((a) => (
+                  <li key={a.id} className="flex flex-wrap items-center justify-between gap-2 py-3 first:pt-0 last:pb-0">
+                    <Link className="link font-semibold" href={a.href}>{a.title}</Link>
+                    <span className="flex items-center gap-2">
+                      {a.dueAt ? <span className="text-xs text-muted">due {fmtDue(a.dueAt)}</span> : null}
+                      <Badge tone={a.urgency === "urgent" ? "bad" : a.urgency === "high" ? "warn" : "neutral"}>{a.urgency}</Badge>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+              {attention.length === 0 ? <EmptyState title="Nothing waiting on you">New decisions will show up here.</EmptyState> : null}
+            </Card>
+          ) : null}
+          <Card title={isManager ? "Today's schedule" : "My jobs today"} action={isManager ? <Link className="link text-sm font-semibold" href="/schedule">Full schedule</Link> : null}>
+            <ul className="divide-y divide-line" data-testid="today-jobs">
+              {myJobs.map((j) => {
+                const p = Array.isArray(j.properties) ? j.properties[0] : j.properties;
+                return (
+                  <li key={j.id} className="flex items-center gap-4 py-3 first:pt-0 last:pb-0">
+                    <span className="w-24 shrink-0 whitespace-nowrap font-display text-lg">{localTime(new Date(j.window_start), p?.timezone ?? TZ)}</span>
+                    <span className="min-w-0 flex-1">
+                      <Link className="link block truncate font-semibold" href={`/jobs/${j.id}`}>{p?.name}</Link>
+                      <span className="block truncate text-sm text-muted">{j.title}</span>
+                    </span>
+                    <StatusBadge status={j.status} />
+                  </li>
+                );
+              })}
+            </ul>
+            {myJobs.length === 0 ? <EmptyState title="Nothing scheduled today" /> : null}
+          </Card>
+          {isManager && overdueCount > 0 ? (
+            <Card title="Overdue" tone="warn">
+              <ul className="space-y-1 text-sm">{(overdue ?? []).map((i) => <li key={i.id}>{i.title}</li>)}</ul>
+            </Card>
+          ) : null}
+        </div>
+
+        <div className="space-y-5 lg:col-span-2">
+          <Card title={t("home.properties")} action={<Link className="link text-sm font-semibold" href="/properties">All</Link>}>
+            {properties && properties.length > 0 ? (
+              <ul className="divide-y divide-line" data-testid="properties">
+                {properties.map((p) => (
+                  <li key={p.id} className="flex items-center justify-between gap-2 py-2 first:pt-0 last:pb-0">
+                    <Link className="link truncate" href={`/properties/${p.id}`}>{p.name}</Link>
+                    <span className="flex gap-1.5">
+                      <Badge tone={p.business_unit === "hotel" ? "violet" : "info"}>{p.business_unit === "hotel" ? "Hotel" : "Rental"}</Badge>
+                      {p.status === "archived" ? <Badge tone="warn">{t("home.archived")}</Badge> : null}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <EmptyState title={t("home.noProperties")} />
+            )}
+          </Card>
+          <Card title={t("home.yourAccess")} tone="cream">
+            <ul className="space-y-2 text-sm" data-testid="memberships">
+              {access.memberships.map((m, i) => (
+                <li key={i} className="flex flex-wrap items-center gap-2">
+                  <Badge tone="brand">{t(`roles.${m.role}`)}</Badge>
+                  <span>{m.all_properties ? t("home.allProperties") : (m.property ?? m.property_group)}</span>
                 </li>
               ))}
-              {attention.length === 0 ? <li className="text-[var(--muted)]">Nothing waiting on you.</li> : null}
             </ul>
           </Card>
-        ) : null}
-        <Card title={isManager ? "Today's schedule" : "My jobs today"}>
-          <ul className="space-y-2 text-sm" data-testid="today-jobs">
-            {myJobs.map((j) => {
-              const p = Array.isArray(j.properties) ? j.properties[0] : j.properties;
-              return (
-                <li key={j.id} className="flex flex-wrap items-center gap-2">
-                  <Link className="underline" href={`/jobs/${j.id}`}>{p?.name}</Link>
-                  <span className="text-[var(--muted)]">{j.title} · {localTime(new Date(j.window_start), p?.timezone ?? TZ)}</span>
-                  <Badge tone={j.status === "unassigned" ? "warn" : "neutral"}>{j.status.replace("_", " ")}</Badge>
-                </li>
-              );
-            })}
-            {myJobs.length === 0 ? <li className="text-[var(--muted)]">Nothing scheduled today.</li> : null}
-          </ul>
-          {isManager ? <p className="mt-3 text-sm"><Link className="underline" href="/schedule">Open the schedule</Link> · {(unassigned ?? []).length} upcoming jobs unassigned</p> : null}
-        </Card>
-        {isManager && (overdue ?? []).length > 0 ? (
-          <Card title="Overdue">
-            <ul className="space-y-1 text-sm">{(overdue ?? []).map((i) => <li key={i.id}>{i.title}</li>)}</ul>
-          </Card>
-        ) : null}
-        <Card title={t("home.yourAccess")}>
-          <ul className="space-y-2 text-sm" data-testid="memberships">
-            {access.memberships.map((m, i) => (
-              <li key={i} className="flex flex-wrap items-center gap-2">
-                <Badge>{t(`roles.${m.role}`)}</Badge>
-                <span>{m.all_properties ? t("home.allProperties") : (m.property ?? m.property_group)}</span>
-              </li>
-            ))}
-          </ul>
-        </Card>
-        <Card title={t("home.properties")}>
-          {properties && properties.length > 0 ? (
-            <ul className="space-y-2 text-sm" data-testid="properties">
-              {properties.map((p) => (
-                <li key={p.id} className="flex flex-wrap items-center gap-2">
-                  <Link className="underline-offset-2 hover:underline" href={`/properties/${p.id}`}>{p.name}</Link>
-                  <Badge>{p.business_unit}</Badge>
-                  {p.status === "archived" ? <Badge tone="warn">{t("home.archived")}</Badge> : null}
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="text-sm text-[var(--muted)]">{t("home.noProperties")}</p>
-          )}
-        </Card>
+        </div>
       </div>
     </AppShell>
   );

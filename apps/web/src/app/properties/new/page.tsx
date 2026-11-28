@@ -16,8 +16,8 @@ export default async function NewPropertyPage({ searchParams }: { searchParams: 
 
   return (
     <AppShell access={access}>
-      <h1 className="mb-1 text-2xl font-semibold">Add property</h1>
-      <p className="mb-4 text-sm text-[var(--muted)]">
+      <h1 className="mb-1 text-3xl">Add property</h1>
+      <p className="mb-4 text-sm text-muted">
         Start with the basics. The information page is created with the standard sections, ready to fill in. Access codes are added on the property page.
       </p>
       <Card>

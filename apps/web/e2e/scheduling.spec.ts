@@ -1,9 +1,9 @@
 import { expect, test } from "@playwright/test";
-import { makeOverlappingJobs, signIn, signInOwner, sql } from "./helpers";
+import { makeOverlappingJobs, NEXT_WORKDAY_SQL, signIn, signInOwner, sql } from "./helpers";
 
 test("a double-booked cleaner raises a conflict decision on the job, answered there", async ({ browser }) => {
   const [jobA, jobB] = await makeOverlappingJobs();
-  const tomorrow = (await sql<{ d: string }>(`select ((now() at time zone 'America/New_York')::date + 1)::text as d`))[0]!.d;
+  const tomorrow = (await sql<{ d: string }>(`select ${NEXT_WORKDAY_SQL}::text as d`))[0]!.d;
 
   // Housekeeping lead assigns both jobs to the same cleaner by drag and drop.
   const lead = await (await browser.newContext()).newPage();

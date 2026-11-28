@@ -22,13 +22,13 @@ export async function ConnectionHealth({ connection }: {
     : { data: null };
 
   return (
-    <div className="mt-4 space-y-3 border-t border-[var(--border)] pt-3 text-sm" data-testid={`health-${connection.system}`}>
+    <div className="mt-4 space-y-3 border-t border-line pt-3 text-sm" data-testid={`health-${connection.system}`}>
       <div className="flex flex-wrap gap-x-6 gap-y-1">
         <span>Last successful sync: <strong>{connection.last_success_at ? new Date(connection.last_success_at).toLocaleString() : "never"}</strong></span>
         <span>Error rate (last 20): <strong>{connection.error_rate === null ? "—" : `${Math.round(Number(connection.error_rate) * 100)}%`}</strong></span>
         <span>Rate-limit headroom: <strong>{connection.rate_limit_remaining ?? "—"}</strong></span>
       </div>
-      {connection.last_error ? <p className="text-[var(--danger)]">Last error: {connection.last_error}</p> : null}
+      {connection.last_error ? <p className="text-danger">Last error: {connection.last_error}</p> : null}
       {isPms ? (
         <form action={syncNow}>
           <input type="hidden" name="id" value={connection.id} />
@@ -36,8 +36,8 @@ export async function ConnectionHealth({ connection }: {
         </form>
       ) : null}
       {runs && runs.length > 0 ? (
-        <details>
-          <summary className="cursor-pointer underline">Recent runs</summary>
+        <details className="panel">
+          <summary>Recent runs</summary>
           <ul className="mt-2 space-y-1">
             {runs.map((r) => (
               <li key={r.id}>
@@ -49,8 +49,8 @@ export async function ConnectionHealth({ connection }: {
         </details>
       ) : null}
       {writes && writes.length > 0 ? (
-        <details>
-          <summary className="cursor-pointer underline">Recent writes to {connection.system}</summary>
+        <details className="panel">
+          <summary>Recent writes to {connection.system}</summary>
           <ul className="mt-2 space-y-1">{writes.map((w) => <li key={w.id}>{w.entity_type}: {w.result} · {new Date(w.created_at).toLocaleString()}</li>)}</ul>
         </details>
       ) : null}
@@ -61,7 +61,7 @@ export async function ConnectionHealth({ connection }: {
             {unmatched.map((l) => (
               <li key={l.externalId}>
                 {l.name} ({l.externalId}){" "}
-                <Link className="underline" href={`/properties/new?pms=${connection.system}&ext=${encodeURIComponent(l.externalId)}&name=${encodeURIComponent(l.name)}`}>
+                <Link className="link" href={`/properties/new?pms=${connection.system}&ext=${encodeURIComponent(l.externalId)}&name=${encodeURIComponent(l.name)}`}>
                   Create property
                 </Link>
               </li>
@@ -71,7 +71,7 @@ export async function ConnectionHealth({ connection }: {
       ) : null}
       {bookings && bookings.length > 0 ? (
         <form action={simulateStubChange} className="flex flex-wrap items-center gap-2" data-testid="stub-simulator">
-          <span className="text-[var(--muted)]">Stub only: simulate a booking change</span>
+          <span className="text-muted">Stub only: simulate a booking change</span>
           <Select name="external_id" aria-label="Booking">
             {bookings.map((b) => <option key={b.external_id} value={b.external_id}>{b.external_id} (out {b.check_out}{b.status === "canceled" ? ", cancelled" : ""})</option>)}
           </Select>

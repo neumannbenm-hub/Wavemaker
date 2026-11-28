@@ -21,7 +21,7 @@ export default async function IntegrationsPage() {
 
   return (
     <div className="space-y-4">
-      <p className="text-sm text-[var(--muted)]">
+      <p className="text-sm text-muted">
         Pick how each system connects. Credentials are encrypted when you save them and can never be viewed again, only replaced.
         Every outside-write switch starts off.
       </p>
@@ -43,13 +43,13 @@ export default async function IntegrationsPage() {
                   <option value="browser">Browser login (last resort)</option>
                 </Select>
                 <input name="mcpServerUrl" type="url" placeholder="MCP server URL (MCP mode only)" defaultValue={c.mcp_server_url ?? ""}
-                  className="min-h-10 w-full rounded-lg border border-[var(--border)] bg-transparent px-3 text-sm" />
+                  className="min-h-10 w-full rounded-brand border border-line bg-transparent px-3 text-sm" />
                 <Button type="submit" variant="secondary">Save mode</Button>
               </form>
 
               <div className="space-y-2">
                 <p className="text-sm font-medium">Credential</p>
-                <p className="text-sm text-[var(--muted)]">
+                <p className="text-sm text-muted">
                   {cred ? `Saved ${new Date(cred.rotated_at ?? cred.created_at).toLocaleDateString()} (${cred.kind.replace("_", " ")})` : "Not set"}
                 </p>
                 <CredentialForm connectionId={c.id} hasCredential={Boolean(cred)} />

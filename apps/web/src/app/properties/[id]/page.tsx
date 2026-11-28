@@ -1,8 +1,7 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AppShell } from "@/components/app-shell";
 import { ActionForm } from "@/components/action-form";
-import { Badge, Button, Card, Input, Select } from "@/components/ui";
+import { Badge, Button, Card, DataList, Input, Notice, PageHeader, Select, Textarea } from "@/components/ui";
 import { requireAccess } from "@/lib/access";
 import { BASIC_FIELDS, CODE_KINDS, missingInfo, type SectionField } from "@/lib/property-fields";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -12,6 +11,12 @@ import {
 import { AccessCodeList } from "./access-codes";
 
 const KIND_LABEL = Object.fromEntries(CODE_KINDS) as Record<string, string>;
+
+function clock(v: string): string {
+  const [h, m] = v.split(":").map(Number);
+  if (h === undefined || Number.isNaN(h)) return v;
+  return `${((h + 11) % 12) + 1}:${String(m ?? 0).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`;
+}
 
 function show(v: unknown): string {
   if (v === null || v === undefined || v === "") return "—";
@@ -48,46 +53,43 @@ export default async function PropertyPage({ params, searchParams }: {
 
   return (
     <AppShell access={access}>
-      <p className="mb-2 text-sm"><Link href="/properties" className="underline">← Properties</Link></p>
-      <div className="mb-4">
-        <h1 className="text-2xl font-semibold" data-testid="property-name">{property.name}</h1>
-        <p className="text-sm text-[var(--muted)]">
-          {[property.address, group?.name, property.aliases?.length ? `also called ${property.aliases.join(", ")}` : null].filter(Boolean).join(" · ")}
-        </p>
-        <div className="mt-2 flex flex-wrap gap-2">
-          <Badge>{property.business_unit === "hotel" ? "Hotel" : "Rental"}</Badge>
+      <PageHeader back={{ href: "/properties", label: "Properties" }} testId="property-name" title={property.name}
+        eyebrow={group?.name ?? (property.business_unit === "hotel" ? "Hotel" : "Rental")}
+        description={[property.address, property.aliases?.length ? `also called ${property.aliases.join(", ")}` : null].filter(Boolean).join(" · ")}>
+        <div className="flex flex-wrap gap-2">
+          <Badge tone={property.business_unit === "hotel" ? "violet" : "info"}>{property.business_unit === "hotel" ? "Hotel" : "Rental"}</Badge>
           {property.pms_system ? <Badge>{property.pms_system}{property.pms_property_id ? ` #${property.pms_property_id}` : " (not linked)"}</Badge> : <Badge tone="warn">Booking system not linked</Badge>}
           {archived ? <Badge tone="warn">Archived (read-only)</Badge> : null}
         </div>
-        {created ? <p role="status" className="mt-3 text-sm text-green-700 dark:text-green-400">Property created. Fill in the sections below and add its access codes.</p> : null}
-      </div>
+        {created ? <div className="mt-3"><Notice>Property created. Fill in the sections below and add its access codes.</Notice></div> : null}
+      </PageHeader>
 
       {missing.length > 0 ? (
-        <Card title={`Missing information (${missing.length})`} className="mb-4">
+        <Card tone="warn" title={`Missing information (${missing.length})`} description="Fill these in so staff have what they need on site." className="mb-5">
           <ul className="flex flex-wrap gap-2 text-sm" data-testid="missing-info">
             {missing.map((m) => <li key={m}><Badge tone="warn">{m}</Badge></li>)}
           </ul>
         </Card>
       ) : null}
 
-      <div className="grid gap-4 lg:grid-cols-3">
+      <div className="grid gap-5 lg:grid-cols-3">
         <Card title="At a glance" className="lg:col-span-2">
-          <dl className="grid grid-cols-1 gap-x-6 gap-y-2 text-sm sm:grid-cols-2" data-testid="basics">
+          <dl className="grid grid-cols-1 gap-x-8 text-sm sm:grid-cols-2" data-testid="basics">
             {BASIC_FIELDS.map((f) => {
               const v = (property as Record<string, unknown>)[f.key];
               return (
-                <div key={f.key} className="flex justify-between gap-3 border-b border-[var(--border)] py-1">
-                  <dt className="text-[var(--muted)]">{f.label}</dt>
-                  <dd className="text-right">
-                    {f.type === "url" && typeof v === "string" ? <a href={v} target="_blank" rel="noopener noreferrer" className="underline">Open</a> : show(v)}
+                <div key={f.key} className="flex items-baseline justify-between gap-3 border-b border-line py-2">
+                  <dt className="text-muted">{f.label}</dt>
+                  <dd className="text-right font-semibold">
+                    {f.type === "url" && typeof v === "string" ? <a href={v} target="_blank" rel="noopener noreferrer" className="link">Open</a> : f.type === "time" && typeof v === "string" ? clock(v) : show(v)}
                   </dd>
                 </div>
               );
             })}
           </dl>
           {canEdit ? (
-            <details className="mt-4">
-              <summary className="cursor-pointer text-sm font-medium underline">Edit basics</summary>
+            <details className="panel mt-4">
+              <summary>Edit basics</summary>
               <ActionForm action={updateBasics} className="mt-3">
                 <input type="hidden" name="property_id" value={property.id} />
                 <label className="block text-sm">Also called (comma separated)
@@ -119,18 +121,18 @@ export default async function PropertyPage({ params, searchParams }: {
           ) : null}
         </Card>
 
-        <div className="space-y-4">
-          <Card title="Access codes">
+        <div className="space-y-5">
+          <Card title="Access codes" description="Encrypted. Every reveal is logged.">
             {(codes ?? []).length > 0 ? (
               <AccessCodeList codes={(codes ?? []).map((c) => ({ id: c.id, kind: c.kind, kindLabel: KIND_LABEL[c.kind] ?? c.kind, label: c.label, location: c.location, updatedAt: c.updated_at }))} />
             ) : (
-              <p className="text-sm text-[var(--muted)]" data-testid="no-codes">
+              <p className="text-sm text-muted" data-testid="no-codes">
                 {isManager ? "No codes yet." : "Codes appear here on days you have a job at this property."}
               </p>
             )}
             {canEdit ? (
-              <details className="mt-3">
-                <summary className="cursor-pointer text-sm font-medium underline">Add or change a code</summary>
+              <details className="panel mt-3">
+                <summary>Add or change a code</summary>
                 <ActionForm action={saveAccessCode} className="mt-3" testId="code-form">
                   <input type="hidden" name="property_id" value={property.id} />
                   <label className="block text-sm">Replace an existing code (optional)
@@ -160,16 +162,18 @@ export default async function PropertyPage({ params, searchParams }: {
               </details>
             ) : null}
             {isManager && (reveals ?? []).length > 0 ? (
-              <p className="mt-3 text-xs text-[var(--muted)]">Last revealed {new Date(reveals![0]!.revealed_at).toLocaleString()} ({reveals!.length} recent reveals)</p>
+              <p className="mt-3 text-xs text-muted">Last revealed {new Date(reveals![0]!.revealed_at).toLocaleString()} ({reveals!.length} recent reveals)</p>
             ) : null}
           </Card>
 
           <Card title="Wifi">
-            <p className="text-sm">Network: <strong>{wifi?.wifi_network ?? "—"}</strong></p>
-            <p className="text-sm">Password: <strong className="font-mono">{wifi?.wifi_password ?? "—"}</strong></p>
+            <DataList items={[
+              { label: "Network", value: wifi?.wifi_network ?? "—" },
+              { label: "Password", value: <span className="font-mono">{wifi?.wifi_password ?? "—"}</span> },
+            ]} />
             {canEdit ? (
-              <details className="mt-3">
-                <summary className="cursor-pointer text-sm font-medium underline">Edit wifi</summary>
+              <details className="panel mt-3">
+                <summary>Edit wifi</summary>
                 <ActionForm action={updateWifi} className="mt-3">
                   <input type="hidden" name="property_id" value={property.id} />
                   <label className="block text-sm">Network<Input name="wifi_network" defaultValue={wifi?.wifi_network ?? ""} /></label>
@@ -181,23 +185,24 @@ export default async function PropertyPage({ params, searchParams }: {
         </div>
       </div>
 
-      <div className="mt-4 grid gap-4 md:grid-cols-2" data-testid="sections">
+      <h2 className="mb-3 mt-8 text-xl">Property information</h2>
+      <div className="grid gap-5 md:grid-cols-2" data-testid="sections">
         {typedSections.map((s) => (
-          <Card key={s.id} title={<span className="flex items-center gap-2">{s.title}{s.audience === "managers" ? <Badge>Managers only</Badge> : null}</span>}>
+          <Card key={s.id} title={<span className="flex items-center gap-2">{s.title}{s.audience === "managers" ? <Badge tone="violet">Managers only</Badge> : null}</span>}>
             {s.fields.filter((f) => f.value).length > 0 ? (
               <dl className="space-y-1 text-sm">
                 {s.fields.filter((f) => f.value).map((f, i) => (
-                  <div key={i} className="flex justify-between gap-3 border-b border-[var(--border)] py-1">
-                    <dt className="text-[var(--muted)]">{f.label}</dt><dd className="text-right">{f.value}</dd>
+                  <div key={i} className="flex items-baseline justify-between gap-3 border-b border-line py-2">
+                    <dt className="text-muted">{f.label}</dt><dd className="text-right font-semibold">{f.value}</dd>
                   </div>
                 ))}
               </dl>
             ) : null}
-            {s.body_md ? <p className="mt-2 whitespace-pre-wrap text-sm">{s.body_md}</p> : null}
-            {!s.body_md && s.fields.every((f) => !f.value) ? <p className="text-sm text-[var(--muted)]">Nothing here yet.</p> : null}
+            {s.body_md ? <p className="mt-3 whitespace-pre-wrap text-[15px] leading-relaxed">{s.body_md}</p> : null}
+            {!s.body_md && s.fields.every((f) => !f.value) ? <p className="text-sm text-muted">Nothing here yet.</p> : null}
             {canEdit ? (
-              <details className="mt-3">
-                <summary className="cursor-pointer text-sm font-medium underline">Edit {s.title}</summary>
+              <details className="panel mt-3">
+                <summary>Edit {s.title}</summary>
                 <ActionForm action={updateSection} className="mt-3" testId={`section-form-${s.section_key}`}>
                   <input type="hidden" name="section_id" value={s.id} />
                   <input type="hidden" name="property_id" value={property.id} />
@@ -214,7 +219,7 @@ export default async function PropertyPage({ params, searchParams }: {
                     </div>
                   ))}
                   <label className="block text-sm">Notes
-                    <textarea name="body_md" defaultValue={s.body_md} rows={5} className="w-full rounded-lg border border-[var(--border)] bg-transparent p-2 text-sm" />
+                    <Textarea name="body_md" defaultValue={s.body_md} rows={5} />
                   </label>
                 </ActionForm>
               </details>
@@ -224,8 +229,8 @@ export default async function PropertyPage({ params, searchParams }: {
       </div>
 
       {access.is_owner && !archived ? (
-        <Card title="Archive this property" className="mt-6">
-          <p className="mb-2 text-sm text-[var(--muted)]">Archived properties are never deleted. They stay visible in history, read-only.</p>
+        <Card title="Archive this property" className="mt-8" tone="cream">
+          <p className="mb-2 text-sm text-muted">Archived properties are never deleted. They stay visible in history, read-only.</p>
           <form action={archiveProperty} className="flex flex-wrap items-center gap-2">
             <input type="hidden" name="property_id" value={property.id} />
             <Input name="confirm" placeholder="Type ARCHIVE" className="max-w-40" aria-label="Type ARCHIVE to confirm" />

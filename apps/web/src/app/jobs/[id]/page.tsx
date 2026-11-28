@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { localTime } from "@bg/core";
 import { AppShell } from "@/components/app-shell";
 import { DecisionCard } from "@/components/decision-card";
-import { Badge, Card } from "@/components/ui";
+import { Badge, Card, DataList, PageHeader, StatusBadge } from "@/components/ui";
 import { requireAccess } from "@/lib/access";
 import { decisionsFor } from "@/lib/server/decision-views";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -41,33 +41,34 @@ export default async function JobPage({ params }: { params: Promise<{ id: string
 
   return (
     <AppShell access={access}>
-      <p className="mb-2 text-sm"><Link className="underline" href="/schedule">← Schedule</Link></p>
-      <h1 className="text-2xl font-semibold" data-testid="job-title">{job.title || job.kind}</h1>
-      <p className="mb-2 text-sm text-[var(--muted)]">
-        <Link className="underline" href={`/properties/${prop?.id}`}>{prop?.name}</Link>{unit && unit.name !== "Whole home" ? ` · Room ${unit.name}` : ""} · {job.kind.replace("_", " ")}
-      </p>
-      <div className="mb-4 flex flex-wrap gap-2">
-        <Badge tone={job.status === "unassigned" ? "warn" : job.status === "completed" ? "good" : "neutral"}>{job.status.replace("_", " ")}</Badge>
-        {job.window_too_short ? <Badge tone="bad">Window shorter than the {job.estimated_minutes}-minute turnover</Badge> : null}
-      </div>
+      <PageHeader back={{ href: "/schedule", label: "Schedule" }} testId="job-title" title={job.title || job.kind} eyebrow={job.kind.replace("_", " ")}
+        description={<><Link className="link" href={`/properties/${prop?.id}`}>{prop?.name}</Link>{unit && unit.name !== "Whole home" ? ` · Room ${unit.name}` : ""}</>}>
+        <div className="flex flex-wrap gap-2">
+          <StatusBadge status={job.status} />
+          {job.window_too_short ? <Badge tone="bad">Window shorter than the {job.estimated_minutes}-minute turnover</Badge> : null}
+        </div>
+      </PageHeader>
 
-      {decisions.length > 0 ? <div className="mb-4 space-y-3">{decisions.map((d) => <DecisionCard key={d.id} d={d} />)}</div> : null}
+      {decisions.length > 0 ? <div className="mb-5 space-y-3">{decisions.map((d) => <DecisionCard key={d.id} d={d} />)}</div> : null}
 
-      <div className="grid gap-4 md:grid-cols-2">
+      <div className="grid gap-5 md:grid-cols-2">
         <Card title="When">
-          <p className="text-sm">Window: <strong>{fmt(ws)}</strong> → <strong>{fmt(we)}</strong></p>
-          <p className="text-sm">Estimated: {job.estimated_minutes} minutes</p>
-          {job.checked_in_at ? <p className="text-sm">Checked in {fmt(new Date(job.checked_in_at))}</p> : null}
-          {job.checked_out_at ? <p className="text-sm">Checked out {fmt(new Date(job.checked_out_at))}</p> : null}
+          <DataList items={[
+            { label: "Starts", value: fmt(ws) },
+            { label: "Must be done by", value: fmt(we) },
+            { label: "Estimated", value: `${job.estimated_minutes} minutes` },
+            ...(job.checked_in_at ? [{ label: "Checked in", value: fmt(new Date(job.checked_in_at)) }] : []),
+            ...(job.checked_out_at ? [{ label: "Checked out", value: fmt(new Date(job.checked_out_at)) }] : []),
+          ]} />
           {resOut || resIn ? (
-            <div className="mt-2 text-sm text-[var(--muted)]">
+            <div className="mt-3 rounded-brand bg-subtle p-3 text-sm text-muted">
               {resOut ? <p>Leaving: {resOut.guest_name ?? "Guest"} ({resOut.guest_count ?? "?"} guests)</p> : null}
               {resIn ? <p>Arriving: {resIn.guest_name ?? "Guest"} ({resIn.guest_count ?? "?"} guests)</p> : <p>No one arriving next yet.</p>}
             </div>
           ) : null}
         </Card>
         <Card title="Assigned to">
-          <p className="mb-3 text-sm" data-testid="job-assignee">{assignee?.full_name ?? "Nobody yet"}</p>
+          <p className="mb-3 font-display text-xl" data-testid="job-assignee">{assignee?.full_name ?? "Nobody yet"}</p>
           {isManager && job.status !== "completed" ? (
             <AssignForms jobId={job.id} people={fieldPeople.map((p) => ({ id: p.id, name: p.full_name }))} currentId={job.assignee_person_id} />
           ) : null}

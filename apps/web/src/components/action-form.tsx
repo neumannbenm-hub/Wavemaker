@@ -24,8 +24,8 @@ export function ActionForm({
       {children}
       <div className="flex flex-wrap items-center gap-3">
         <Button type="submit" disabled={pending}>{pending ? "Saving…" : submitLabel}</Button>
-        {state.status === "ok" ? <span role="status" className="text-sm text-green-700 dark:text-green-400">{state.message}</span> : null}
-        {state.status === "error" ? <span role="alert" className="text-sm text-[var(--danger)]">{state.message}</span> : null}
+        {state.status === "ok" ? <span role="status" className="text-sm text-good">{state.message}</span> : null}
+        {state.status === "error" ? <span role="alert" className="text-sm text-danger">{state.message}</span> : null}
       </div>
     </form>
   );

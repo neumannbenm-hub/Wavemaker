@@ -10,7 +10,14 @@ here), access codes are encrypted and revealed only to the right people on
 the right days, turnovers are generated from bookings, managers assign work
 on a schedule board with live conflict checks, decisions show up on the
 record they're about, alerts go out by text/email (test mode until you switch
-them on), and cleaners work from their phones. AI agents come in Phase 2.
+them on), and cleaners work from their phones. The app is styled in the
+Book N' Gather brand (slate, cream and mist; Averia Serif Libre and Source
+Serif 4), with a sidebar on computers and a tab bar on phones.
+
+**Build order (Ben, Nov 28):** every screen and non-AI feature first, AI
+agents last. Next: workforce planning, then tickets, supplies, claims and
+vendors, then the hotel platform, then live OwnerRez/Turno connections, then
+the AI agents. Until then all connections run on fake data.
 
 The rules the app must never break are in [CLAUDE.md](CLAUDE.md). Every
 decision is logged in [docs/decisions.md](docs/decisions.md).

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { localDate, localTime } from "@bg/core";
 import { AppShell } from "@/components/app-shell";
-import { Badge, Card } from "@/components/ui";
+import { Badge, Card, EmptyState, LinkButton, PageHeader, Segmented, Select, StatusBadge } from "@/components/ui";
 import { requireAccess } from "@/lib/access";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { Board, type BoardJob, type BoardRow } from "./board";
@@ -71,50 +71,55 @@ export default async function SchedulePage({ searchParams }: {
 
   return (
     <AppShell access={access}>
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-semibold">Schedule</h1>
-        <div className="flex flex-wrap items-center gap-3 text-sm">
-          <Link className="underline" href={link({ start: addDays(start, -nDays) })}>← Earlier</Link>
-          <Link className="underline" href={link({ start: today })}>Today</Link>
-          <Link className="underline" href={link({ start: addDays(start, nDays) })}>Later →</Link>
-          <span className="text-[var(--muted)]">|</span>
-          <Link className={view === "day" ? "font-semibold" : "underline"} href={link({ view: "day" })}>Day</Link>
-          <Link className={view === "week" ? "font-semibold" : "underline"} href={link({ view: "week" })}>Week</Link>
-          <Link className={view === "list" ? "font-semibold" : "underline"} href={link({ view: "list" })}>List</Link>
-          <span className="text-[var(--muted)]">|</span>
-          <Link className={by === "person" ? "font-semibold" : "underline"} href={link({ by: "person" })}>By person</Link>
-          <Link className={by === "property" ? "font-semibold" : "underline"} href={link({ by: "property" })}>By property</Link>
-          {canAssign ? <Link href="/jobs/new" className="rounded-lg bg-[var(--accent)] px-3 py-1.5 font-medium text-white">New job</Link> : null}
-        </div>
+      <PageHeader title="Schedule" eyebrow={`${dayLabels[0]!.label}${nDays > 1 ? ` – ${dayLabels[nDays - 1]!.label}` : ""}`}
+        actions={canAssign ? <LinkButton href="/jobs/new">New job</LinkButton> : null} />
+      <div className="mb-4 flex flex-wrap items-center gap-2">
+        <nav aria-label="Dates" className="inline-flex rounded-brand border border-line bg-card p-0.5 text-sm font-semibold">
+          <Link className="rounded-[7px] px-3 py-1.5 text-muted hover:text-fg" href={link({ start: addDays(start, -nDays) })} aria-label="Earlier">← Earlier</Link>
+          <Link className="rounded-[7px] px-3 py-1.5 hover:bg-subtle" href={link({ start: today })}>Today</Link>
+          <Link className="rounded-[7px] px-3 py-1.5 text-muted hover:text-fg" href={link({ start: addDays(start, nDays) })} aria-label="Later">Later →</Link>
+        </nav>
+        <Segmented label="View" items={[
+          { href: link({ view: "day" }), label: "Day", active: view === "day" },
+          { href: link({ view: "week" }), label: "Week", active: view === "week" },
+          { href: link({ view: "list" }), label: "List", active: view === "list" },
+        ]} />
+        <Segmented label="Group by" items={[
+          { href: link({ by: "person" }), label: "By person", active: by === "person" },
+          { href: link({ by: "property" }), label: "By property", active: by === "property" },
+        ]} />
+        <form className="flex flex-wrap items-center gap-2 text-sm lg:ml-auto" action="/schedule">
+          <input type="hidden" name="start" value={start} /><input type="hidden" name="view" value={view} /><input type="hidden" name="by" value={by} />
+          <Select name="kind" defaultValue={sp.kind ?? ""} aria-label="Job type" className="min-h-9 text-sm">
+            <option value="">All job types</option>{KINDS.map((k) => <option key={k} value={k}>{k.replace("_", " ")}</option>)}
+          </Select>
+          <Select name="property" defaultValue={sp.property ?? ""} aria-label="Property" className="min-h-9 text-sm">
+            <option value="">All properties</option>{(properties ?? []).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+          </Select>
+          <button className="min-h-9 rounded-brand px-3 font-semibold text-accent hover:bg-accent-soft" type="submit">Filter</button>
+        </form>
       </div>
-      <form className="mb-3 flex flex-wrap gap-2 text-sm" action="/schedule">
-        <input type="hidden" name="start" value={start} /><input type="hidden" name="view" value={view} /><input type="hidden" name="by" value={by} />
-        <select name="kind" defaultValue={sp.kind ?? ""} className="rounded border border-[var(--border)] bg-transparent px-2 py-1" aria-label="Job type">
-          <option value="">All job types</option>{KINDS.map((k) => <option key={k} value={k}>{k.replace("_", " ")}</option>)}
-        </select>
-        <select name="property" defaultValue={sp.property ?? ""} className="rounded border border-[var(--border)] bg-transparent px-2 py-1" aria-label="Property">
-          <option value="">All properties</option>{(properties ?? []).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-        </select>
-        <button className="underline" type="submit">Filter</button>
-      </form>
 
       {view === "list" ? (
         <div className="space-y-3" data-testid="schedule-list">
           {days.map((d, i) => (
-            <Card key={d} title={dayLabels[i]!.label}>
-              <ul className="space-y-2 text-sm">
+            <Card key={d} title={dayLabels[i]!.label} padded={false}>
+              <ul className="divide-y divide-line border-t border-line text-sm">
                 {boardJobs.filter((j) => j.day === d).map((j) => (
                   <li key={j.id}>
-                    <Link href={`/jobs/${j.id}`} className="flex flex-wrap items-center gap-2">
-                      <span className="font-medium">{j.property}</span><span className="text-[var(--muted)]">{j.title} · {j.timeLabel}</span>
-                      <Badge tone={j.status === "unassigned" ? "warn" : j.status === "completed" ? "good" : "neutral"}>{j.status.replace("_", " ")}</Badge>
-                      {j.tooShort ? <Badge tone="bad">window too short</Badge> : null}
-                      {j.openDecisions ? <Badge tone="bad">decision</Badge> : null}
+                    <Link href={`/jobs/${j.id}`} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-5 py-3 hover:bg-subtle">
+                      <span className="w-28 shrink-0 font-display">{j.timeLabel}</span>
+                      <span className="font-semibold">{j.property}</span><span className="text-muted">{j.title}</span>
+                      <span className="flex flex-wrap gap-1.5 sm:ml-auto">
+                        <StatusBadge status={j.status} />
+                        {j.tooShort ? <Badge tone="bad">window too short</Badge> : null}
+                        {j.openDecisions ? <Badge tone="bad">decision</Badge> : null}
+                      </span>
                     </Link>
                   </li>
                 ))}
-                {boardJobs.every((j) => j.day !== d) ? <li className="text-[var(--muted)]">Nothing scheduled.</li> : null}
               </ul>
+              {boardJobs.every((j) => j.day !== d) ? <div className="p-5 pt-0"><EmptyState title="Nothing scheduled" /></div> : null}
             </Card>
           ))}
         </div>

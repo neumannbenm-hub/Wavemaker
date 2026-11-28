@@ -13,9 +13,9 @@ export function AvailabilityForm({ personId, rules }: { personId: string; rules:
           return (
             <div key={d} className="flex flex-wrap items-center gap-2">
               <label className="flex w-32 items-center gap-2"><input type="checkbox" name={`on_${d}`} defaultChecked={Boolean(r)} /> {name}</label>
-              <input type="time" name={`start_${d}`} defaultValue={r?.start_time.slice(0, 5) ?? "08:00"} aria-label={`${name} start`} className="rounded border border-[var(--border)] bg-transparent px-1" />
+              <input type="time" name={`start_${d}`} defaultValue={r?.start_time.slice(0, 5) ?? "08:00"} aria-label={`${name} start`} className="rounded-brand border border-line bg-card px-1" />
               <span>to</span>
-              <input type="time" name={`end_${d}`} defaultValue={r?.end_time.slice(0, 5) ?? "17:00"} aria-label={`${name} end`} className="rounded border border-[var(--border)] bg-transparent px-1" />
+              <input type="time" name={`end_${d}`} defaultValue={r?.end_time.slice(0, 5) ?? "17:00"} aria-label={`${name} end`} className="rounded-brand border border-line bg-card px-1" />
             </div>
           );
         })}

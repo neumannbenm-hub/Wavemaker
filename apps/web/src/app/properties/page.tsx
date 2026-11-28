@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { AppShell } from "@/components/app-shell";
-import { Badge, Card } from "@/components/ui";
+import { Badge, Card, EmptyState, LinkButton, PageHeader } from "@/components/ui";
 import { requireAccess } from "@/lib/access";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
@@ -22,31 +22,28 @@ export default async function PropertiesPage() {
 
   return (
     <AppShell access={access}>
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-semibold">Properties</h1>
-        {access.is_owner ? (
-          <Link href="/properties/new" className="rounded-lg bg-[var(--accent)] px-4 py-2 text-sm font-medium text-white" data-testid="add-property">
-            Add property
-          </Link>
-        ) : null}
-      </div>
-      <div className="space-y-4">
+      <PageHeader title="Properties" description={`${(properties ?? []).filter((p) => p.status !== "archived").length} active`}
+        actions={access.is_owner ? <LinkButton href="/properties/new" data-testid="add-property">Add property</LinkButton> : null} />
+      <div className="space-y-5">
         {[...groups.entries()].map(([group, list]) => (
-          <Card key={group} title={group}>
-            <ul className="divide-y divide-[var(--border)]" data-testid="property-list">
+          <Card key={group} title={group} description={`${(list ?? []).length} ${(list ?? []).length === 1 ? "property" : "properties"}`} padded={false}>
+            <ul className="divide-y divide-line border-t border-line" data-testid="property-list">
               {(list ?? []).map((p) => (
-                <li key={p.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
-                  <Link href={`/properties/${p.id}`} className="font-medium underline-offset-2 hover:underline">{p.name}</Link>
-                  <span className="flex items-center gap-2 text-sm text-[var(--muted)]">
-                    {p.address}
-                    {p.status === "archived" ? <Badge tone="warn">Archived</Badge> : null}
-                  </span>
+                <li key={p.id}>
+                  <Link href={`/properties/${p.id}`} className={`flex flex-wrap items-center justify-between gap-2 px-5 py-3 transition hover:bg-subtle ${p.status === "archived" ? "opacity-70" : ""}`}>
+                    <span className="font-semibold">{p.name}</span>
+                    <span className="flex items-center gap-2 text-sm text-muted">
+                      {p.address}
+                      {p.status === "archived" ? <Badge tone="warn">Archived</Badge> : null}
+                      <span aria-hidden className="text-muted">›</span>
+                    </span>
+                  </Link>
                 </li>
               ))}
             </ul>
           </Card>
         ))}
-        {(properties ?? []).length === 0 ? <p className="text-sm text-[var(--muted)]">No properties yet.</p> : null}
+        {(properties ?? []).length === 0 ? <EmptyState title="No properties yet" /> : null}
       </div>
     </AppShell>
   );

@@ -1,9 +1,8 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { localTime } from "@bg/core";
 import { ActionForm } from "@/components/action-form";
 import { AppShell } from "@/components/app-shell";
-import { Button, Card, Input } from "@/components/ui";
+import { Button, Card, Input, PageHeader } from "@/components/ui";
 import { requireAccess } from "@/lib/access";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { AccessCodeList } from "@/app/properties/[id]/access-codes";
@@ -49,44 +48,43 @@ export default async function FieldJobPage({ params }: { params: Promise<{ id: s
 
   return (
     <AppShell access={access}>
-      <p className="mb-2 text-sm"><Link className="underline" href="/field">← My day</Link></p>
-      <h1 className="text-2xl font-semibold">{prop?.name}</h1>
-      <p className="mb-3 text-sm text-[var(--muted)]">{job.title || job.kind} · {localTime(new Date(job.window_start), tz)}–{localTime(new Date(job.window_end), tz)}</p>
-      {prop?.address ? <p className="mb-3 text-sm"><a className="underline" target="_blank" rel="noopener noreferrer" href={`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(prop.address)}`}>Directions to {prop.address}</a></p> : null}
+      <PageHeader back={{ href: "/field", label: "My day" }} title={prop?.name} />
+      <p className="-mt-4 mb-3 text-[15px] text-muted">{job.title || job.kind} · {localTime(new Date(job.window_start), tz)}–{localTime(new Date(job.window_end), tz)}</p>
+      {prop?.address ? <p className="mb-4 text-sm"><a className="inline-flex min-h-10 items-center rounded-brand border border-line bg-card px-4 font-semibold text-accent" target="_blank" rel="noopener noreferrer" href={`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(prop.address)}`}>Directions</a></p> : null}
 
       {mine && ["scheduled", "accepted"].includes(job.status) ? (
         <div className="mb-4 flex gap-2">
-          {job.status === "scheduled" ? <form action={acceptJob}><input type="hidden" name="job_id" value={job.id} /><Button variant="secondary" type="submit">Accept</Button></form> : null}
-          <form action={checkIn}><input type="hidden" name="job_id" value={job.id} /><Button type="submit" className="min-w-40">Check in</Button></form>
+          {job.status === "scheduled" ? <form action={acceptJob}><input type="hidden" name="job_id" value={job.id} /><Button variant="secondary" size="lg" type="submit">Accept</Button></form> : null}
+          <form action={checkIn}><input type="hidden" name="job_id" value={job.id} /><Button type="submit" size="lg" className="min-w-48">Check in</Button></form>
         </div>
       ) : null}
 
-      <div className="space-y-4">
+      <div className="space-y-5">
         {mine && job.status === "in_progress" ? (
           <Card title="Checklist">
-            {items.length ? <Checklist items={items} jobId={job.id} propertyId={job.property_id} /> : <p className="text-sm text-[var(--muted)]">No checklist for this job.</p>}
+            {items.length ? <Checklist items={items} jobId={job.id} propertyId={job.property_id} /> : <p className="text-sm text-muted">No checklist for this job.</p>}
             <ActionForm action={completeJob} submitLabel="Finish job (check out)" className="mt-4" testId="complete-form">
               <input type="hidden" name="job_id" value={job.id} />
             </ActionForm>
           </Card>
         ) : null}
-        {job.status === "completed" ? <p className="rounded-lg bg-green-600/15 p-3 text-sm">This job is finished.</p> : null}
+        {job.status === "completed" ? <p className="rounded-brand bg-good-soft text-good font-semibold p-3 text-sm">This job is finished.</p> : null}
 
         <Card title="Getting in">
           {(codes ?? []).length ? (
             <AccessCodeList codes={(codes ?? []).map((c) => ({ id: c.id, kind: c.kind, kindLabel: c.kind.replace("_", " "), label: c.label, location: c.location, updatedAt: c.updated_at }))} />
-          ) : <p className="text-sm text-[var(--muted)]">Codes appear here on days you have a job at this property.</p>}
-          <p className="mt-3 text-sm">Wifi: <strong>{wifi?.wifi_network ?? "—"}</strong> · Password: <strong className="font-mono">{wifi?.wifi_password ?? "—"}</strong></p>
+          ) : <p className="text-sm text-muted">Codes appear here on days you have a job at this property.</p>}
+          <p className="mt-3 rounded-brand bg-subtle p-3 text-sm">Wifi <strong>{wifi?.wifi_network ?? "—"}</strong> · Password <strong className="font-mono">{wifi?.wifi_password ?? "—"}</strong></p>
         </Card>
 
         {(sections ?? []).filter((s) => s.body_md || (s.fields as { value: string }[]).some((f) => f.value)).map((s) => (
           <Card key={s.section_key} title={s.title}>
             <dl className="space-y-1 text-sm">
               {(s.fields as { label: string; value: string }[]).filter((f) => f.value).map((f, i) => (
-                <div key={i} className="flex justify-between gap-3"><dt className="text-[var(--muted)]">{f.label}</dt><dd className="text-right">{f.value}</dd></div>
+                <div key={i} className="flex justify-between gap-3"><dt className="text-muted">{f.label}</dt><dd className="text-right">{f.value}</dd></div>
               ))}
             </dl>
-            {s.body_md ? <p className="mt-2 whitespace-pre-wrap text-sm">{s.body_md}</p> : null}
+            {s.body_md ? <p className="mt-2 whitespace-pre-wrap text-[15px] leading-relaxed">{s.body_md}</p> : null}
           </Card>
         ))}
 
@@ -94,7 +92,7 @@ export default async function FieldJobPage({ params }: { params: Promise<{ id: s
           <ActionForm action={reportProblem} submitLabel="Send report" testId="problem-form">
             <input type="hidden" name="job_id" value={job.id} />
             <label className="block text-sm">What&apos;s wrong?<Input name="title" required maxLength={200} placeholder="e.g. Dishwasher leaking" /></label>
-            <label className="block text-sm">Details<textarea name="body" rows={3} className="w-full rounded-lg border border-[var(--border)] bg-transparent p-2 text-sm" /></label>
+            <label className="block text-sm">Details<textarea name="body" rows={3} className="w-full rounded-brand border border-line bg-card px-3 py-2 text-[15px] font-normal focus:border-accent focus:outline-none" /></label>
             <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="urgent" value="yes" /> Urgent (alert my manager now)</label>
           </ActionForm>
         </Card>

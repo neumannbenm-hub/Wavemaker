@@ -17,7 +17,7 @@ export function AssignForms({ jobId, people, currentId }: { jobId: string; peopl
           </Select>
         </label>
         {state.status === "conflicts" ? (
-          <div className="rounded-lg border border-amber-500 bg-amber-500/10 p-3 text-sm" data-testid="assign-conflicts">
+          <div className="rounded-brand border border-warn/40 bg-warn-soft p-3 text-sm" data-testid="assign-conflicts">
             <p className="font-medium">Conflicts:</p>
             <ul className="list-disc pl-5">{state.conflicts?.map((c, i) => <li key={i}>{c.message}</li>)}</ul>
             <label className="mt-2 flex items-center gap-2"><input type="checkbox" name="force" value="yes" /> Assign anyway (adds a decision on this job)</label>
@@ -27,8 +27,8 @@ export function AssignForms({ jobId, people, currentId }: { jobId: string; peopl
           <Button type="submit" disabled={pending}>Check and assign</Button>
           <Button type="submit" variant="secondary" formAction={reqAction} disabled={reqPending}>Ask for approval instead</Button>
         </div>
-        {state.status === "ok" ? <p role="status" className="text-sm text-green-700 dark:text-green-400">{state.message}</p> : null}
-        {state.status === "error" ? <p role="alert" className="text-sm text-[var(--danger)]">{state.message}</p> : null}
+        {state.status === "ok" ? <p role="status" className="text-sm text-good">{state.message}</p> : null}
+        {state.status === "error" ? <p role="alert" className="text-sm text-danger">{state.message}</p> : null}
         {reqState.status !== "idle" ? <p className="text-sm">{reqState.message}</p> : null}
       </form>
     </div>

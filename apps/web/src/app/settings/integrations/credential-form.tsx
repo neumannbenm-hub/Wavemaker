@@ -19,8 +19,8 @@ export function CredentialForm({ connectionId, hasCredential }: { connectionId: 
       {kind === "browser_login" ? <Input name="username" placeholder="Login username" autoComplete="off" /> : null}
       <Input name="secret" type="password" placeholder={hasCredential ? "Enter a new value to replace" : "Paste the value"} autoComplete="new-password" required />
       <Button type="submit" disabled={pending} variant="secondary">{hasCredential ? "Replace" : "Save"}</Button>
-      {state.status === "saved" ? <p className="text-sm text-green-700">Saved and encrypted.</p> : null}
-      {state.status === "error" ? <p className="text-sm text-[var(--danger)]">{state.message}</p> : null}
+      {state.status === "saved" ? <p className="text-sm font-semibold text-good">Saved and encrypted.</p> : null}
+      {state.status === "error" ? <p className="text-sm text-danger">{state.message}</p> : null}
     </form>
   );
 }

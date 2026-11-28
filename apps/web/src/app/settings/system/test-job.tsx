@@ -25,9 +25,9 @@ export function TestJob() {
 
   return (
     <form action={action} className="space-y-3">
-      <p className="text-sm text-[var(--muted)]">Sends a small job to the always-on worker and waits for it to finish.</p>
+      <p className="text-sm text-muted">Sends a small job to the always-on worker and waits for it to finish.</p>
       <Button type="submit" disabled={pending}>Run test job</Button>
-      {state.status === "error" ? <p className="text-sm text-[var(--danger)]">{state.message}</p> : null}
+      {state.status === "error" ? <p className="text-sm text-danger">{state.message}</p> : null}
       {state.status === "queued" ? (
         <p className="text-sm" data-testid="job-state">Job status: <strong>{jobState ?? "created"}</strong></p>
       ) : null}

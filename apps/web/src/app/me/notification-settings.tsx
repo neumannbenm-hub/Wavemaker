@@ -52,7 +52,7 @@ export async function NotificationSettings() {
             ) : null}
           </div>
         )}
-        <p className="mt-3 text-xs text-[var(--muted)]">Texts only ever contain a short alert and a link. Never codes or guest details.</p>
+        <p className="mt-3 text-xs text-muted">Texts only ever contain a short alert and a link. Never codes or guest details.</p>
       </Card>
 
       <Card title="Which alerts, and how" className="md:col-span-2">
@@ -61,7 +61,7 @@ export async function NotificationSettings() {
             <thead><tr><th className="text-left">Alert</th><th>Text</th><th>Push</th><th>Email</th></tr></thead>
             <tbody>
               {TYPES.map(([t, label]) => (
-                <tr key={t} className="border-t border-[var(--border)]">
+                <tr key={t} className="border-t border-line">
                   <td className="py-1">{label}</td>
                   {["sms", "push", "email"].map((c) => (
                     <td key={c} className="text-center"><input type="checkbox" name={`${t}:${c}`} defaultChecked={chosen(t, c)} aria-label={`${label} by ${c}`} /></td>
@@ -85,10 +85,10 @@ export async function NotificationSettings() {
           {(recent ?? []).map((n) => (
             <li key={n.id}>
               <Badge>{n.channel}</Badge> {n.title} <Badge tone={n.status === "sent" || n.status === "delivered" ? "good" : n.status === "failed" ? "bad" : "neutral"}>{n.status.replace(/_/g, " ")}</Badge>
-              {n.status === "stub_logged" && n.body ? <span className="block text-xs text-[var(--muted)]">Test mode, not actually sent: {n.body}</span> : null}
+              {n.status === "stub_logged" && n.body ? <span className="block text-xs text-muted">Test mode, not actually sent: {n.body}</span> : null}
             </li>
           ))}
-          {(recent ?? []).length === 0 ? <li className="text-[var(--muted)]">None yet.</li> : null}
+          {(recent ?? []).length === 0 ? <li className="text-muted">None yet.</li> : null}
         </ul>
       </Card>
     </>

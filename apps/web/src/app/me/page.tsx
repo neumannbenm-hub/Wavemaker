@@ -1,7 +1,7 @@
 import { ActionForm } from "@/components/action-form";
 import { AppShell } from "@/components/app-shell";
 import { AvailabilityForm } from "@/components/availability-form";
-import { Badge, Card, Input } from "@/components/ui";
+import { Badge, Card, Input, PageHeader } from "@/components/ui";
 import { requireAccess } from "@/lib/access";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { requestTimeOff } from "../people/actions";
@@ -16,8 +16,8 @@ export default async function MePage() {
   ]);
   return (
     <AppShell access={access}>
-      <h1 className="mb-4 text-2xl font-semibold">My schedule and alerts</h1>
-      <div className="grid gap-4 md:grid-cols-2">
+      <PageHeader eyebrow={access.full_name} title="My schedule and alerts" />
+      <div className="grid gap-5 md:grid-cols-2">
         <Card title="When I can work"><AvailabilityForm personId={access.person_id} rules={rules ?? []} /></Card>
         <Card title="Ask for time off">
           <ActionForm action={requestTimeOff} submitLabel="Send request" testId="time-off-form">

@@ -45,7 +45,7 @@ export default async function NotionImportPage() {
         <p className="mt-3 text-sm">
           Notion connection: <Badge>{conn?.mode ?? "stub"}</Badge>{" "}
           {conn?.mode === "stub" || !conn ? "Using fake sample pages. " : null}
-          <Link href="/settings/integrations" className="underline">Change in Integrations</Link>
+          <Link href="/settings/integrations" className="link">Change in Integrations</Link>
         </p>
       </Card>
 
@@ -62,7 +62,7 @@ export default async function NotionImportPage() {
         {latestDry ? (
           <div className="mt-4 space-y-3" data-testid="dry-run-report">
             <p className="text-sm">Latest dry run: <Badge tone={latestDry.status === "ready" ? "good" : latestDry.status === "failed" ? "bad" : "neutral"}>{latestDry.status}</Badge> {new Date(latestDry.created_at).toLocaleString()}</p>
-            {latestDry.error ? <p className="text-sm text-[var(--danger)]">{latestDry.error}</p> : null}
+            {latestDry.error ? <p className="text-sm text-danger">{latestDry.error}</p> : null}
             {report.totals ? (
               <p className="text-sm">
                 {report.totals.properties} properties found · {report.totals.new} new · {report.totals.already_imported} already imported · {report.totals.archived} archived · {report.totals.codes} codes (encrypted on import)
@@ -70,16 +70,16 @@ export default async function NotionImportPage() {
             ) : null}
             <ul className="space-y-3">
               {(report.properties ?? []).map((p) => (
-                <li key={p.notion_page_id} className="rounded-lg border border-[var(--border)] p-3 text-sm">
+                <li key={p.notion_page_id} className="rounded-brand border border-line p-3 text-sm">
                   <p className="font-medium">
                     {p.name} {p.group ? <Badge>{p.group}</Badge> : null} {p.archived ? <Badge tone="warn">Archived</Badge> : null}{" "}
                     <Badge tone={p.action === "create" ? "good" : "neutral"}>{p.action === "create" ? "Will create" : "Already imported"}</Badge>
                   </p>
-                  <p className="text-[var(--muted)]">Basics: {p.basics.join(", ") || "none"} · Wifi: {p.wifi ? "yes" : "no"}</p>
-                  <p className="text-[var(--muted)]">Sections: {p.sections.map((s) => `${s.title} (${s.fields})`).join(", ")}</p>
+                  <p className="text-muted">Basics: {p.basics.join(", ") || "none"} · Wifi: {p.wifi ? "yes" : "no"}</p>
+                  <p className="text-muted">Sections: {p.sections.map((s) => `${s.title} (${s.fields})`).join(", ")}</p>
                   <p>Codes: {p.codes.length ? p.codes.map((c) => `${c.label} ${c.masked}`).join(" · ") : "none found"}</p>
-                  {p.skipped.length ? <p className="text-[var(--muted)]">Skipped: {p.skipped.map((s) => s.title).join(", ")} (stay in Notion)</p> : null}
-                  {p.warnings.length ? <ul className="mt-1 list-disc pl-5 text-amber-700 dark:text-amber-400">{p.warnings.map((w, i) => <li key={i}>{w}</li>)}</ul> : null}
+                  {p.skipped.length ? <p className="text-muted">Skipped: {p.skipped.map((s) => s.title).join(", ")} (stay in Notion)</p> : null}
+                  {p.warnings.length ? <ul className="mt-1 list-disc pl-5 text-warn">{p.warnings.map((w, i) => <li key={i}>{w}</li>)}</ul> : null}
                 </li>
               ))}
             </ul>
