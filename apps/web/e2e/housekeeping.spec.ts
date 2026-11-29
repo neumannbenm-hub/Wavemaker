@@ -4,10 +4,12 @@ import { runQueue, signIn, signInOwner, sql, waitForSql } from "./helpers";
 const WARREN = "d0000000-0000-4000-8000-000000000005"; // stands in for The Warren (Mews)
 const HOTEL_A = "d0000000-0000-4000-8000-000000000004";
 const ATTENDANT = "b0000000-0000-4000-8000-000000000008";
+const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==", "base64");
 
 async function synced() {
   await runQueue("sync.tick");
-  await waitForSql(`select 1 from public.jobs where property_id = $1 and task_type is not null`, [WARREN]);
+  // Tasks made by the sync itself (other tests may have added their own test tasks).
+  await waitForSql(`select 1 from public.jobs where property_id = $1 and source = 'generated' and (task_key like 'dep:%' or task_key like 'stay:%')`, [WARREN], 30_000);
 }
 
 test("room tasks are created from bookings for the pilot only, follow editable settings, and re-time and move with the stay", async ({ page }) => {
@@ -67,6 +69,7 @@ test("room tasks are created from bookings for the pilot only, follow editable s
 });
 
 test("a finished clean marks the room clean and creates its inspection; an overloaded attendant raises a decision", async ({ browser }) => {
+  test.setTimeout(150_000);
   await synced();
   // Give the attendant just 30 minutes today, so two rooms is too much.
   await sql(`update public.availability_rules set archived_at = now() where person_id = $1 and archived_at is null`, [ATTENDANT]);
@@ -76,6 +79,7 @@ test("a finished clean marks the room clean and creates its inspection; an overl
   const owner = await (await browser.newContext()).newPage();
   await signInOwner(owner);
   await owner.goto(`/hotels/${WARREN}/assign`);
+  await expect(owner.getByTestId("live-indicator")).toHaveAttribute("data-live", "yes", { timeout: 15_000 });
   const unassigned = owner.getByTestId("assign-col-unassigned");
   const target = owner.getByTestId(`assign-col-${ATTENDANT}`);
   const first = unassigned.locator("li").first();
@@ -87,13 +91,17 @@ test("a finished clean marks the room clean and creates its inspection; an overl
 
   // The attendant cleans the first room on their phone.
   const [job] = await sql<{ id: string; unit_id: string; task_key: string }>(
-    `select id, unit_id, task_key from public.jobs where property_id = $1 and assignee_person_id = $2 and kind = 'hk_room' order by priority_rank limit 1`, [WARREN, ATTENDANT]);
+    `select id, unit_id, task_key from public.jobs where property_id = $1 and assignee_person_id = $2 and kind = 'hk_room' and status = 'scheduled'
+       and (task_key like 'dep:%' or task_key like 'stay:%') order by priority_rank limit 1`, [WARREN, ATTENDANT]);
   const att = await (await browser.newContext()).newPage();
   await signIn(att, "attendant1@sample.test");
-  await att.goto(`/field/jobs/${job!.id}`);
-  await att.getByRole("button", { name: "Check in" }).click();
+  await att.goto(`/field/rooms/${job!.id}`);
+  await att.getByRole("button", { name: "Start" }).click();
   await waitForSql(`select 1 from public.units where id = $1 and hk_status = 'in_progress'`, [job!.unit_id]);
-  await att.getByRole("button", { name: "Finish job" }).click();
+  const list = att.getByTestId("room-checklist");
+  for (const box of await list.getByRole("checkbox").all()) await box.check();
+  for (const input of await list.locator('input[type="file"]').all()) await input.setInputFiles({ name: "p.png", mimeType: "image/png", buffer: PNG });
+  await att.getByRole("button", { name: "Finish room" }).click();
   await waitForSql(`select 1 from public.units where id = $1 and hk_status = 'clean'`, [job!.unit_id]);
   await waitForSql(`select 1 from public.jobs where task_key = $1 and kind = 'inspection'`, [`${job!.task_key}:inspect`]);
 });

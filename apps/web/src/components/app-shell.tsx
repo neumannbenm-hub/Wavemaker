@@ -32,10 +32,11 @@ export async function AppShell({ access, children, attentionCount }: { access: A
   const settings: NavItem = { href: "/settings", label: t("settings"), icon: "settings" };
   const audit: NavItem = { href: "/audit", label: t("audit"), icon: "audit" };
 
-  const main = [home, ...(isField ? [myDay] : []), schedule, ...(hotelRole ? [hotels] : []), properties, tickets, supplies, ...(isManager ? [claims, vendors, people, workforce] : [])];
-  const admin = access.is_owner ? [settings, audit] : [];
   const hotelStaff = !access.is_owner && access.memberships.some((m) => m.role === "hotel_staff");
-  const tabs = [home, isField ? myDay : schedule, hotelStaff ? hotels : isField ? schedule : null, properties, me].filter((t): t is NavItem => Boolean(t)).slice(0, 5);
+  const myRooms: NavItem = { href: "/field/rooms", label: t("myRooms"), icon: "day" };
+  const main = [home, ...(hotelStaff ? [myRooms] : []), ...(isField && !hotelStaff ? [myDay] : []), schedule, ...(hotelRole ? [hotels] : []), properties, tickets, supplies, ...(isManager ? [claims, vendors, people, workforce] : [])];
+  const admin = access.is_owner ? [settings, audit] : [];
+  const tabs = [home, hotelStaff ? myRooms : isField ? myDay : schedule, hotelStaff ? hotels : isField ? schedule : null, properties, me].filter((t): t is NavItem => Boolean(t)).slice(0, 5);
 
   const languageForm = (id: string) => (
     <form action={setLanguage} className="flex items-center gap-2">

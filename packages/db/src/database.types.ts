@@ -376,9 +376,12 @@ export type Database = {
           is_sample: boolean;
           item_type: string;
           label: string;
+          label_i18n: NonNullable<Json>;
           position: number;
+          reference_path: string | null;
           requires_photo: boolean;
           section: string;
+          section_i18n: NonNullable<Json>;
           template_id: string;
           updated_at: string;
         };
@@ -391,9 +394,12 @@ export type Database = {
           is_sample?: boolean;
           item_type?: string;
           label: string;
+          label_i18n?: NonNullable<Json>;
           position: number;
+          reference_path?: string | null;
           requires_photo?: boolean;
           section?: string;
+          section_i18n?: NonNullable<Json>;
           template_id: string;
           updated_at?: string;
         };
@@ -405,9 +411,12 @@ export type Database = {
           is_sample?: boolean;
           item_type?: string;
           label?: string;
+          label_i18n?: NonNullable<Json>;
           position?: number;
+          reference_path?: string | null;
           requires_photo?: boolean;
           section?: string;
+          section_i18n?: NonNullable<Json>;
           template_id?: string;
           updated_at?: string;
         };
@@ -431,6 +440,8 @@ export type Database = {
           job_kind: string;
           name: string;
           property_id: string | null;
+          room_type: string | null;
+          task_type: string | null;
           updated_at: string;
           version: number;
         };
@@ -444,6 +455,8 @@ export type Database = {
           job_kind: string;
           name: string;
           property_id?: string | null;
+          room_type?: string | null;
+          task_type?: string | null;
           updated_at?: string;
           version?: number;
         };
@@ -456,6 +469,8 @@ export type Database = {
           job_kind?: string;
           name?: string;
           property_id?: string | null;
+          room_type?: string | null;
+          task_type?: string | null;
           updated_at?: string;
           version?: number;
         };
@@ -1072,6 +1087,60 @@ export type Database = {
           updated_at?: string;
         };
         Relationships: [];
+      };
+      field_sync_ops: {
+        Row: {
+          archived_at: string | null;
+          archived_by: string | null;
+          created_at: string;
+          id: string;
+          is_sample: boolean;
+          job_id: string | null;
+          message: string;
+          ok: boolean;
+          op_id: string;
+          op_type: string;
+          person_id: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          archived_at?: string | null;
+          archived_by?: string | null;
+          created_at?: string;
+          id?: string;
+          is_sample?: boolean;
+          job_id?: string | null;
+          message?: string;
+          ok: boolean;
+          op_id: string;
+          op_type: string;
+          person_id: string;
+          updated_at?: string;
+        };
+        Update: {
+          archived_at?: string | null;
+          archived_by?: string | null;
+          created_at?: string;
+          id?: string;
+          is_sample?: boolean;
+          job_id?: string | null;
+          message?: string;
+          ok?: boolean;
+          op_id?: string;
+          op_type?: string;
+          person_id?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "field_sync_ops_person_id_fkey";
+            columns: ["person_id"];
+            isOneToOne: false;
+            referencedRelation: "people";
+            referencedColumns: ["id"];
+          },
+        ];
       };
       hiring_needs: {
         Row: {
@@ -1967,6 +2036,100 @@ export type Database = {
             columns: ["property_id"];
             isOneToOne: false;
             referencedRelation: "properties";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      lost_found_items: {
+        Row: {
+          archived_at: string | null;
+          archived_by: string | null;
+          created_at: string;
+          description: string;
+          found_at: string;
+          found_by: string | null;
+          id: string;
+          is_sample: boolean;
+          job_id: string | null;
+          matched_reservation_id: string | null;
+          notes: string;
+          property_id: string;
+          status: string;
+          storage_spot: string | null;
+          unit_id: string | null;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          archived_at?: string | null;
+          archived_by?: string | null;
+          created_at?: string;
+          description: string;
+          found_at?: string;
+          found_by?: string | null;
+          id?: string;
+          is_sample?: boolean;
+          job_id?: string | null;
+          matched_reservation_id?: string | null;
+          notes?: string;
+          property_id: string;
+          status?: string;
+          storage_spot?: string | null;
+          unit_id?: string | null;
+          updated_at?: string;
+        };
+        Update: {
+          archived_at?: string | null;
+          archived_by?: string | null;
+          created_at?: string;
+          description?: string;
+          found_at?: string;
+          found_by?: string | null;
+          id?: string;
+          is_sample?: boolean;
+          job_id?: string | null;
+          matched_reservation_id?: string | null;
+          notes?: string;
+          property_id?: string;
+          status?: string;
+          storage_spot?: string | null;
+          unit_id?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "lost_found_items_found_by_fkey";
+            columns: ["found_by"];
+            isOneToOne: false;
+            referencedRelation: "people";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "lost_found_items_job_id_fkey";
+            columns: ["job_id"];
+            isOneToOne: false;
+            referencedRelation: "jobs";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "lost_found_items_matched_reservation_id_fkey";
+            columns: ["matched_reservation_id"];
+            isOneToOne: false;
+            referencedRelation: "reservations";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "lost_found_items_property_id_fkey";
+            columns: ["property_id"];
+            isOneToOne: false;
+            referencedRelation: "properties";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "lost_found_items_unit_id_fkey";
+            columns: ["unit_id"];
+            isOneToOne: false;
+            referencedRelation: "units";
             referencedColumns: ["id"];
           },
         ];
@@ -3453,6 +3616,74 @@ export type Database = {
           },
         ];
       };
+      time_entries: {
+        Row: {
+          archived_at: string | null;
+          archived_by: string | null;
+          created_at: string;
+          ended_at: string | null;
+          id: string;
+          is_sample: boolean;
+          job_id: string;
+          person_id: string;
+          property_id: string;
+          source: string;
+          started_at: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          archived_at?: string | null;
+          archived_by?: string | null;
+          created_at?: string;
+          ended_at?: string | null;
+          id?: string;
+          is_sample?: boolean;
+          job_id: string;
+          person_id: string;
+          property_id: string;
+          source?: string;
+          started_at: string;
+          updated_at?: string;
+        };
+        Update: {
+          archived_at?: string | null;
+          archived_by?: string | null;
+          created_at?: string;
+          ended_at?: string | null;
+          id?: string;
+          is_sample?: boolean;
+          job_id?: string;
+          person_id?: string;
+          property_id?: string;
+          source?: string;
+          started_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "time_entries_job_id_fkey";
+            columns: ["job_id"];
+            isOneToOne: false;
+            referencedRelation: "jobs";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "time_entries_person_id_fkey";
+            columns: ["person_id"];
+            isOneToOne: false;
+            referencedRelation: "people";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "time_entries_property_id_fkey";
+            columns: ["property_id"];
+            isOneToOne: false;
+            referencedRelation: "properties";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       time_off: {
         Row: {
           archived_at: string | null;
@@ -3880,9 +4111,13 @@ export type Database = {
         Args: { p_item: string; p_on_hand: number };
         Returns: string;
       };
+      hk_finish: { Args: { p_at?: string; p_job: string }; Returns: undefined };
+      hk_pause: { Args: { p_at?: string; p_job: string }; Returns: undefined };
+      hk_start: { Args: { p_at?: string; p_job: string }; Returns: undefined };
       job_accept: { Args: { p_job: string }; Returns: undefined };
       job_check_in: { Args: { p_job: string }; Returns: undefined };
       job_check_out: { Args: { p_job: string }; Returns: undefined };
+      job_minutes_worked: { Args: { p_job: string }; Returns: number };
       mark_pay_period_exported: {
         Args: { p_period: string };
         Returns: undefined;

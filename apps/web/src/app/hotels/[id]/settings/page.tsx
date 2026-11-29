@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import { AppShell } from "@/components/app-shell";
 import { ActionForm } from "@/components/action-form";
-import { Card, Field, Input, PageHeader, Select } from "@/components/ui";
+import { Card, Field, Input, LinkButton, PageHeader, Select } from "@/components/ui";
 import { requireManager } from "@/lib/access";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { DEFAULT_RULES, type HkEvent } from "@bg/core";
@@ -38,7 +38,8 @@ export default async function HotelSettingsPage({ params }: { params: Promise<{ 
   return (
     <AppShell access={access}>
       <PageHeader back={{ href: `/hotels/${id}`, label: "Room board" }} eyebrow={hotel.name} title="Housekeeping settings"
-        description="Everything here is this hotel's own and can be changed any time. Changes apply to tasks on the next sync, or press Apply now." />
+        description="Everything here is this hotel's own and can be changed any time. Changes apply to tasks on the next sync, or press Apply now."
+        actions={<LinkButton href={`/hotels/${id}/checklists`} variant="secondary" size="sm">Room checklists</LinkButton>} />
       <div className="grid gap-5 lg:grid-cols-2">
         <Card title="Hotel defaults" tone="cream">
           <ActionForm action={saveHotelSettings} testId="hotel-settings-form">

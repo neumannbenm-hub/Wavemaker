@@ -12,8 +12,10 @@ export default defineConfig({
   timeout: 60_000,
   use: { baseURL: "http://127.0.0.1:3000", trace: "off" },
   projects: [
-    { name: "desktop", use: { ...devices["Desktop Chrome"] }, testIgnore: /field\.spec\.ts/ },
-    { name: "phone", use: { ...devices["Pixel 7"] }, testMatch: /field\.spec\.ts/ },
+    { name: "desktop", use: { ...devices["Desktop Chrome"] }, testIgnore: /(field|hotel-staff)\.spec\.ts/ },
+    // Phones: a mid-range Android, and an iPhone-sized screen (Chromium engine; Safari isn't installed here).
+    { name: "phone", use: { ...devices["Pixel 7"] }, testMatch: /(field|hotel-staff)\.spec\.ts/ },
+    { name: "iphone", use: { ...devices["iPhone 14"], browserName: "chromium", defaultBrowserType: "chromium" }, testMatch: /hotel-staff\.spec\.ts/ },
   ],
   webServer: [
     {

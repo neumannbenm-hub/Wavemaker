@@ -28,7 +28,7 @@ export function AssignBoard({ propertyId, tasks, attendants, measure }: { proper
       className={`min-h-40 rounded-brand border border-line bg-card p-3 shadow-[var(--shadow)] ${pending ? "opacity-70" : ""}`}>
       <header className="mb-2">{title}</header>
       <ul className="space-y-1.5">
-        {list.sort((a, b) => a.rank - b.rank).map((t) => (
+        {list.sort((a, b) => a.rank - b.rank || a.room.localeCompare(b.room, undefined, { numeric: true }) || a.id.localeCompare(b.id)).map((t) => (
           <li key={t.id} draggable onDragStart={(e) => e.dataTransfer.setData("text/job", t.id)} data-testid={`task-${t.room}-${t.type}`}
             className={`cursor-grab rounded-[6px] border-l-[3px] px-2 py-1.5 text-sm active:cursor-grabbing ${t.type === "inspection" ? "border-good bg-good-soft" : t.rank < 2000 ? "border-warn bg-warn-soft" : "border-info bg-info-soft"}`}>
             <span className="flex items-center justify-between gap-2 font-semibold"><span>Room {t.room}</span><span className="text-xs font-normal text-muted">{measure === "credits" && t.credits !== null ? `${t.credits} cr` : `${t.minutes} min`}</span></span>
