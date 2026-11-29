@@ -20,11 +20,12 @@ export function Icon({ name, className = "size-5" }: { name: keyof typeof PATHS 
   );
 }
 
-/** Book N' Gather wordmark. Swap for the real logo file when Ben uploads it. */
+/** Book N' Gather logo: the round "Bn'g" mark plus the name. For dark (slate) backgrounds. */
 export function Wordmark({ compact = false }: { compact?: boolean }) {
   return (
-    <span className="flex items-center gap-2.5">
-      <span aria-hidden className="grid size-9 place-items-center rounded-full border-2 border-current font-display text-[15px] font-bold leading-none">BG</span>
+    <span className="flex items-center gap-3">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src="/brand/mark-cream.svg" alt="" width={40} height={40} className="size-10 shrink-0" />
       <span className="leading-none">
         <span className="block font-display text-[15px] font-bold uppercase tracking-[0.12em]">Book N&apos; Gather</span>
         {compact ? null : <span className="mt-1 block text-[11px] uppercase tracking-[0.2em] opacity-75">Operations</span>}

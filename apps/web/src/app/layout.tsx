@@ -13,7 +13,7 @@ export const metadata: Metadata = {
   title: "Book N' Gather Operations",
   description: "Operations for Book N' Gather rentals and hotels",
   manifest: "/manifest.webmanifest",
-  icons: { icon: "/icon.svg", apple: "/icon.svg" },
+  icons: { icon: [{ url: "/icon.svg", type: "image/svg+xml" }, { url: "/brand/icon-192.png", sizes: "192x192" }], apple: "/brand/apple-touch-icon.png" },
 };
 
 export const viewport: Viewport = {
