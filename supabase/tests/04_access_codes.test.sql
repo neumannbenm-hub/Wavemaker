@@ -65,7 +65,7 @@ select pg_temp.login('owner@sample.test', 'aal2');
 select lives_ok($$select public.set_access_code('d0000000-0000-4000-8000-000000000002', 'garage', 'Garage keypad', '4455', 'Left garage door')$$,
   'owner can add a code');
 reset role;
-select is((select count(*)::int from public.audit_log where after::text like '%4455%'), 0, 'the code value never reaches the audit log');
+select is((select count(*)::int from public.audit_log where after::text ~ '(^|[^0-9a-f.:-])4455([^0-9a-f]|$)'), 0, 'the code value never reaches the audit log (as a value, not inside a random id)');
 
 -- Codes are still rejected everywhere else
 select pg_temp.login('owner@sample.test', 'aal2');
