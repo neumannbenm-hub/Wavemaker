@@ -14,7 +14,7 @@ export async function getSettingValue<T>(supabase: Db, key: string, fallback: T)
 export async function loadRates(supabase: Db): Promise<PayRate[]> {
   const { data } = await supabase.from("pay_rates").select("*").is("archived_at", null);
   return (data ?? []).map((r) => ({
-    id: r.id, personId: r.person_id, propertyId: r.property_id, jobKind: r.job_kind, basis: r.basis as PayRate["basis"],
+    id: r.id, personId: r.person_id, propertyId: r.property_id, jobKind: r.job_kind, categoryId: r.category_id, basis: r.basis as PayRate["basis"],
     amount: Number(r.amount), effectiveFrom: r.effective_from, effectiveTo: r.effective_to,
   }));
 }
@@ -23,7 +23,7 @@ export async function loadRates(supabase: Db): Promise<PayRate[]> {
 export async function loadCompletedJobs(supabase: Db, from: string, to: string): Promise<(WorkedJob & { propertyName: string })[]> {
   const { data } = await supabase
     .from("jobs")
-    .select("id, title, kind, property_id, assignee_person_id, estimated_minutes, checked_in_at, checked_out_at, window_start, pay_amount, properties(name, timezone)")
+    .select("id, title, kind, category_id, property_id, assignee_person_id, estimated_minutes, checked_in_at, checked_out_at, window_start, pay_amount, properties(name, timezone)")
     .eq("status", "completed").is("archived_at", null)
     .gte("window_start", new Date(new Date(`${from}T00:00:00Z`).getTime() - 3 * 86400_000).toISOString())
     .lt("window_start", new Date(new Date(`${to}T00:00:00Z`).getTime() + 2 * 86400_000).toISOString())
@@ -33,7 +33,7 @@ export async function loadCompletedJobs(supabase: Db, from: string, to: string):
     const done = new Date(j.checked_out_at ?? j.window_start);
     return {
       id: j.id, title: j.title || j.kind, personId: j.assignee_person_id, propertyId: j.property_id, propertyName: p?.name ?? "",
-      kind: j.kind, day: localDate(done, p?.timezone ?? TZ), estimatedMinutes: j.estimated_minutes,
+      kind: j.kind, categoryId: j.category_id, day: localDate(done, p?.timezone ?? TZ), estimatedMinutes: j.estimated_minutes,
       checkedInAt: j.checked_in_at ? new Date(j.checked_in_at) : null, checkedOutAt: j.checked_out_at ? new Date(j.checked_out_at) : null,
       payAmount: j.pay_amount === null ? null : Number(j.pay_amount),
     };

@@ -150,7 +150,10 @@ Run `pnpm db:reset`, start the website and the worker, and sign in as the Owner.
    cleaner's $110 Lakeview rate); Dune House **$109.00** (2 h maintenance × $32 + 1 h contractor × $45).
 6. **Workforce → Payroll → New pay period** covering the last week. The period shows one item
    that needs a look (a job with no check-in times) as a decision. **Approve as is**, then **Export CSV**.
-7. **Workforce → Pay rates / Standards**: add or retire a rate or a minutes-per-room standard
+7. **Settings → Work categories**: every job has a category (Cleaning, Maintenance, Inspection, …).
+   Add your own (e.g. Snow removal) with a color, the skill it needs and its usual length; then pick it
+   on **New job**, filter the **Schedule** by it, or view **By category**.
+8. **Workforce → Pay rates / Standards**: add or retire a rate or a minutes-per-room standard
    (Owner only; managers can read standards; staff see only their own rate).
 
 How the numbers work: work = scheduled jobs at their estimated minutes + hotel rooms checking out or

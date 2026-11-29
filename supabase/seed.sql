@@ -130,11 +130,11 @@ insert into public.availability_rules (person_id, weekday, start_time, end_time,
 select 'b0000000-0000-4000-8000-000000000007', d, '07:00', '15:00', true from generate_series(0, 6) d;
 update public.people set skills = array['cleaning'] where id = 'b0000000-0000-4000-8000-000000000007';
 
-insert into public.pay_rates (person_id, property_id, job_kind, basis, amount, notes, is_sample) values
-  (null, null, 'turnover', 'per_job', 95.00, 'Sample default turnover rate', true),
-  ('b0000000-0000-4000-8000-000000000004', 'd0000000-0000-4000-8000-000000000001', 'turnover', 'per_job', 110.00, 'Sample: cleaner at Lakeview', true),
-  (null, null, 'inspection', 'per_job', 40.00, 'Sample inspection rate', true),
-  (null, null, 'maintenance', 'hourly', 32.00, 'Sample maintenance hourly rate', true),
+insert into public.pay_rates (person_id, property_id, category_id, basis, amount, notes, is_sample) values
+  (null, null, (select id from public.work_categories where slug = 'cleaning'), 'per_job', 95.00, 'Sample default cleaning rate', true),
+  ('b0000000-0000-4000-8000-000000000004', 'd0000000-0000-4000-8000-000000000001', (select id from public.work_categories where slug = 'cleaning'), 'per_job', 110.00, 'Sample: cleaner at Lakeview', true),
+  (null, null, (select id from public.work_categories where slug = 'inspection'), 'per_job', 40.00, 'Sample inspection rate', true),
+  (null, null, (select id from public.work_categories where slug = 'maintenance'), 'hourly', 32.00, 'Sample maintenance hourly rate', true),
   ('b0000000-0000-4000-8000-000000000006', null, null, 'hourly', 45.00, 'Sample contractor hourly rate', true);
 
 -- FAKE completed jobs (last few days) so labor cost and payroll have something to show.

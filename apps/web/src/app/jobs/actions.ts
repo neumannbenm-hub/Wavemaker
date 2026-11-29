@@ -1,4 +1,5 @@
 "use server";
+import { kindForCategory } from "@/lib/server/categories";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
@@ -53,10 +54,8 @@ export async function requestAssignmentApproval(_prev: AssignState, formData: Fo
   return { status: "ok", message: "Sent for approval." };
 }
 
-const KINDS = ["inspection", "maintenance", "winterization", "seasonal", "other"] as const;
-
 const NewJob = z.object({
-  kind: z.enum(KINDS),
+  category_id: z.uuid(),
   title: z.string().trim().min(1).max(200),
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
   start_time: z.string().regex(/^\d{2}:\d{2}$/),
@@ -84,12 +83,12 @@ export type NewJobState = {
 export async function createJobs(_prev: NewJobState, formData: FormData): Promise<NewJobState> {
   await requireAccess();
   const parsed = NewJob.safeParse({
-    kind: formData.get("kind"), title: formData.get("title"), date: formData.get("date"),
+    category_id: formData.get("category_id"), title: formData.get("title"), date: formData.get("date"),
     start_time: formData.get("start_time"), end_time: formData.get("end_time"),
     estimated_minutes: formData.get("estimated_minutes"), notes: formData.get("notes") ?? "",
     required_skills: formData.get("required_skills") ?? "", confirmed: formData.get("confirmed") ?? undefined,
   });
-  if (!parsed.success) return { status: "error", message: "Check the type, title, date, times and length." };
+  if (!parsed.success) return { status: "error", message: "Check the category, title, date, times and length." };
   const propertyIds = formData.getAll("property_ids").map(String).filter((x) => /^[0-9a-f-]{36}$/.test(x));
   if (propertyIds.length === 0) return { status: "error", message: "Pick at least one property." };
   const j = parsed.data;
@@ -99,6 +98,8 @@ export async function createJobs(_prev: NewJobState, formData: FormData): Promis
     return { status: "error", message: e instanceof Error ? e.message : "Remove the code." };
   }
   const supabase = await createSupabaseServerClient();
+  const { data: category } = await supabase.from("work_categories").select("id, slug").eq("id", j.category_id).is("archived_at", null).maybeSingle();
+  if (!category) return { status: "error", message: "Pick a category." };
   const { data: props } = await supabase.from("properties").select("id, name, timezone, status").in("id", propertyIds);
   const active = (props ?? []).filter((p) => p.status === "active");
   if (active.length > 1 && j.confirmed !== "yes") {
@@ -106,7 +107,7 @@ export async function createJobs(_prev: NewJobState, formData: FormData): Promis
       status: "confirm",
       properties: active.map((p) => p.name),
       message: `This will create ${active.length} jobs. Check the list, then confirm.`,
-      values: { kind: j.kind, title: j.title, date: j.date, start_time: j.start_time, end_time: j.end_time, estimated_minutes: String(j.estimated_minutes), notes: j.notes, required_skills: j.required_skills },
+      values: { category_id: j.category_id, title: j.title, date: j.date, start_time: j.start_time, end_time: j.end_time, estimated_minutes: String(j.estimated_minutes), notes: j.notes, required_skills: j.required_skills },
       propertyIds: active.map((p) => p.id),
     };
   }
@@ -116,7 +117,7 @@ export async function createJobs(_prev: NewJobState, formData: FormData): Promis
     let we = zonedTimeToUtc(j.date, j.end_time, p.timezone);
     if (we <= ws) we = new Date(ws.getTime() + j.estimated_minutes * 60_000);
     return {
-      kind: j.kind, title: `${j.title}`, property_id: p.id, window_start: ws.toISOString(), window_end: we.toISOString(),
+      kind: kindForCategory(category.slug), category_id: category.id, title: `${j.title}`, property_id: p.id, window_start: ws.toISOString(), window_end: we.toISOString(),
       estimated_minutes: j.estimated_minutes, notes: j.notes, source: active.length > 1 ? "bulk" : "manual",
       required_skills: j.required_skills.split(",").map((s) => s.trim().toLowerCase()).filter(Boolean),
     };
@@ -126,4 +127,17 @@ export async function createJobs(_prev: NewJobState, formData: FormData): Promis
   revalidatePath("/schedule");
   if (data.length === 1) redirect(`/jobs/${data[0]!.id}`);
   return { status: "ok", message: `Created ${data.length} jobs.` };
+}
+
+/** Change a job's work category (managers; the database checks they manage the property). */
+export async function setJobCategory(_prev: { status: "idle" | "ok" | "error"; message?: string }, formData: FormData): Promise<{ status: "idle" | "ok" | "error"; message?: string }> {
+  await requireAccess();
+  const p = z.object({ job_id: z.uuid(), category_id: z.uuid() }).safeParse({ job_id: formData.get("job_id"), category_id: formData.get("category_id") });
+  if (!p.success) return { status: "error", message: "Pick a category." };
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase.from("jobs").update({ category_id: p.data.category_id }).eq("id", p.data.job_id).select("id");
+  if (error || !data?.length) return { status: "error", message: "Only managers at this property can change the category." };
+  revalidatePath(`/jobs/${p.data.job_id}`);
+  revalidatePath("/schedule");
+  return { status: "ok", message: "Category changed." };
 }

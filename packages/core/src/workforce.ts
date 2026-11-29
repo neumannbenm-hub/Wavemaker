@@ -16,6 +16,8 @@ export interface DemandJob {
   kind: string;
   requiredSkills: string[];
   status: string;
+  /** The skill its work category needs (Settings → Work categories). */
+  skill?: string | null;
 }
 
 export interface HotelStay {
@@ -114,7 +116,7 @@ export function forecastDemand(input: {
     const r = row(j.propertyId, j.day);
     r.minutes += j.minutes;
     r.jobs += 1;
-    addSkill(r, j.requiredSkills[0] ?? input.kindSkills[j.kind], j.minutes);
+    addSkill(r, j.requiredSkills[0] ?? j.skill ?? input.kindSkills[j.kind], j.minutes);
     if (j.kind === "hk_room") roomJobDays.add(`${j.propertyId}|${j.day}`);
   }
 
@@ -262,23 +264,25 @@ export interface PayRate {
   personId: string | null;
   propertyId: string | null;
   jobKind: string | null;
+  categoryId?: string | null;
   basis: "hourly" | "per_job";
   amount: number;
   effectiveFrom: string | null;
   effectiveTo: string | null;
 }
 
-/** The most specific rate: person beats job type beats property; newer beats older. */
-export function resolveRate(rates: PayRate[], q: { personId: string | null; propertyId: string; jobKind: string; date: string }): PayRate | null {
+/** The most specific rate: person beats category/job type beats property; newer beats older. */
+export function resolveRate(rates: PayRate[], q: { personId: string | null; propertyId: string; jobKind: string; categoryId?: string | null; date: string }): PayRate | null {
   let best: PayRate | null = null;
   let bestScore = -1;
   for (const r of rates) {
     if (r.personId && r.personId !== q.personId) continue;
     if (r.propertyId && r.propertyId !== q.propertyId) continue;
     if (r.jobKind && r.jobKind !== q.jobKind) continue;
+    if (r.categoryId && r.categoryId !== q.categoryId) continue;
     if (r.effectiveFrom && q.date < r.effectiveFrom) continue;
     if (r.effectiveTo && q.date > r.effectiveTo) continue;
-    const score = (r.personId ? 4 : 0) + (r.jobKind ? 2 : 0) + (r.propertyId ? 1 : 0);
+    const score = (r.personId ? 4 : 0) + (r.jobKind || r.categoryId ? 2 : 0) + (r.propertyId ? 1 : 0);
     if (score > bestScore || (score === bestScore && (r.effectiveFrom ?? "") > (best?.effectiveFrom ?? ""))) {
       best = r;
       bestScore = score;
@@ -293,6 +297,7 @@ export interface WorkedJob {
   personId: string | null;
   propertyId: string;
   kind: string;
+  categoryId?: string | null;
   day: string; // local completion day
   estimatedMinutes: number;
   checkedInAt: Date | null;
@@ -317,7 +322,7 @@ export function jobPay(job: WorkedJob, rates: PayRate[]): JobPay {
   const minutes = actual ?? job.estimatedMinutes;
   const base = { jobId: job.id, minutes, minutesSource: actual === null ? "estimated" as const : "actual" as const };
   if (job.payAmount !== null) return { ...base, amount: round2(job.payAmount), basis: "job_amount", rateId: null };
-  const rate = resolveRate(rates, { personId: job.personId, propertyId: job.propertyId, jobKind: job.kind, date: job.day });
+  const rate = resolveRate(rates, { personId: job.personId, propertyId: job.propertyId, jobKind: job.kind, categoryId: job.categoryId, date: job.day });
   if (!rate) return { ...base, amount: null, basis: "no_rate", rateId: null };
   const amount = rate.basis === "per_job" ? rate.amount : (rate.amount * minutes) / 60;
   return { ...base, amount: round2(amount), basis: rate.basis, rateId: rate.id };

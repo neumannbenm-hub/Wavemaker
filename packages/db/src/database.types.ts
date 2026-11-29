@@ -1382,6 +1382,7 @@ export type Database = {
           archived_at: string | null;
           archived_by: string | null;
           assignee_person_id: string | null;
+          category_id: string | null;
           checked_in_at: string | null;
           checked_out_at: string | null;
           created_at: string;
@@ -1411,6 +1412,7 @@ export type Database = {
           archived_at?: string | null;
           archived_by?: string | null;
           assignee_person_id?: string | null;
+          category_id?: string | null;
           checked_in_at?: string | null;
           checked_out_at?: string | null;
           created_at?: string;
@@ -1439,6 +1441,7 @@ export type Database = {
           archived_at?: string | null;
           archived_by?: string | null;
           assignee_person_id?: string | null;
+          category_id?: string | null;
           checked_in_at?: string | null;
           checked_out_at?: string | null;
           created_at?: string;
@@ -1469,6 +1472,13 @@ export type Database = {
             columns: ["assignee_person_id"];
             isOneToOne: false;
             referencedRelation: "people";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "jobs_category_id_fkey";
+            columns: ["category_id"];
+            isOneToOne: false;
+            referencedRelation: "work_categories";
             referencedColumns: ["id"];
           },
           {
@@ -1821,6 +1831,7 @@ export type Database = {
           archived_at: string | null;
           archived_by: string | null;
           basis: string;
+          category_id: string | null;
           created_at: string;
           effective_from: string | null;
           effective_to: string | null;
@@ -1838,6 +1849,7 @@ export type Database = {
           archived_at?: string | null;
           archived_by?: string | null;
           basis: string;
+          category_id?: string | null;
           created_at?: string;
           effective_from?: string | null;
           effective_to?: string | null;
@@ -1854,6 +1866,7 @@ export type Database = {
           archived_at?: string | null;
           archived_by?: string | null;
           basis?: string;
+          category_id?: string | null;
           created_at?: string;
           effective_from?: string | null;
           effective_to?: string | null;
@@ -1866,6 +1879,13 @@ export type Database = {
           updated_at?: string;
         };
         Relationships: [
+          {
+            foreignKeyName: "pay_rates_category_id_fkey";
+            columns: ["category_id"];
+            isOneToOne: false;
+            referencedRelation: "work_categories";
+            referencedColumns: ["id"];
+          },
           {
             foreignKeyName: "pay_rates_person_id_fkey";
             columns: ["person_id"];
@@ -2856,6 +2876,52 @@ export type Database = {
             referencedColumns: ["id"];
           },
         ];
+      };
+      work_categories: {
+        Row: {
+          archived_at: string | null;
+          archived_by: string | null;
+          color: string;
+          created_at: string;
+          default_minutes: number | null;
+          id: string;
+          is_sample: boolean;
+          name: string;
+          skill: string | null;
+          slug: string;
+          sort: number;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          archived_at?: string | null;
+          archived_by?: string | null;
+          color?: string;
+          created_at?: string;
+          default_minutes?: number | null;
+          id?: string;
+          is_sample?: boolean;
+          name: string;
+          skill?: string | null;
+          slug: string;
+          sort?: number;
+          updated_at?: string;
+        };
+        Update: {
+          archived_at?: string | null;
+          archived_by?: string | null;
+          color?: string;
+          created_at?: string;
+          default_minutes?: number | null;
+          id?: string;
+          is_sample?: boolean;
+          name?: string;
+          skill?: string | null;
+          slug?: string;
+          sort?: number;
+          updated_at?: string;
+        };
+        Relationships: [];
       };
     };
     Views: {

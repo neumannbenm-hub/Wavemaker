@@ -56,7 +56,7 @@ export async function saveStandard(_p: FormState, f: FormData): Promise<FormStat
 const Rate = z.object({
   person_id: optUuid,
   property_id: optUuid,
-  job_kind: z.union([z.enum(KINDS), z.literal("")]).transform((v) => v || null),
+  category_id: optUuid,
   basis: z.enum(["hourly", "per_job"]),
   amount: z.coerce.number().min(0).max(100000),
   effective_from: optDate,
@@ -67,7 +67,7 @@ const Rate = z.object({
 export async function savePayRate(_p: FormState, f: FormData): Promise<FormState> {
   await requireOwner();
   const p = Rate.safeParse({
-    person_id: fd(f, "person_id"), property_id: fd(f, "property_id"), job_kind: fd(f, "job_kind"), basis: fd(f, "basis"),
+    person_id: fd(f, "person_id"), property_id: fd(f, "property_id"), category_id: fd(f, "category_id"), basis: fd(f, "basis"),
     amount: fd(f, "amount"), effective_from: fd(f, "effective_from"), effective_to: fd(f, "effective_to"), notes: fd(f, "notes"),
   });
   if (!p.success) return { status: "error", message: "Check the amount and dates." };

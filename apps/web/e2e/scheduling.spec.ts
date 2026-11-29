@@ -44,7 +44,7 @@ test("bulk-creating a seasonal job asks for confirmation of the property list fi
   await signInOwner(page);
   await page.goto("/jobs/new");
   const form = page.getByTestId("new-job-form");
-  await form.getByLabel("Type").selectOption("winterization");
+  await form.getByLabel("Category").selectOption({ label: "Seasonal & winterization" });
   await form.getByLabel("Title").fill("Sample winterize plumbing");
   await form.getByLabel("Date").fill("2026-12-15");
   await form.getByLabel("Sample Lakeview Cottage").check();

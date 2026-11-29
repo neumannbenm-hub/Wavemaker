@@ -3,6 +3,7 @@ import { ActionForm } from "@/components/action-form";
 import { AppShell } from "@/components/app-shell";
 import { AvailabilityForm } from "@/components/availability-form";
 import { Badge, Button, Card, Input, PageHeader } from "@/components/ui";
+import { loadCategories } from "@/lib/server/categories";
 import { requireAccess } from "@/lib/access";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { decideTimeOff, saveSkills } from "../actions";
@@ -25,6 +26,7 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
     supabase.from("jobs").select("id, title, window_start, status").eq("assignee_person_id", id).gte("window_start", since).order("window_start").limit(10),
   ]);
   const isManager = access.is_owner || access.memberships.some((m) => ["gm", "hk_lead"].includes(m.role));
+  const categories = await loadCategories(supabase);
   return (
     <AppShell access={access}>
       <PageHeader back={{ href: "/people", label: "People" }} title={person.full_name}
@@ -36,6 +38,7 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
             <ActionForm action={saveSkills}>
               <input type="hidden" name="person_id" value={person.id} />
               <Input name="skills" defaultValue={(person.skills ?? []).join(", ")} aria-label="Skills" />
+              <p className="text-xs text-muted">Skills your work categories use: {[...new Set(categories.map((c) => c.skill).filter(Boolean))].join(", ") || "none yet"}.</p>
             </ActionForm>
           ) : null}
         </Card>

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { localDate, localTime } from "@bg/core";
 import { AppShell } from "@/components/app-shell";
+import { CategoryBadge } from "@/components/category-badge";
 import { EmptyState, Notice, PageHeader, StatusBadge } from "@/components/ui";
 import { requireAccess } from "@/lib/access";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -18,7 +19,7 @@ export default async function MyDayPage({ searchParams }: { searchParams: Promis
   const bounds = windowBounds();
   const { data: jobs } = await supabase
     .from("jobs")
-    .select("id, title, kind, status, window_start, window_end, scheduled_start, properties(id, name, address, timezone)")
+    .select("id, title, kind, status, window_start, window_end, scheduled_start, properties(id, name, address, timezone), work_categories(name, color)")
     .eq("assignee_person_id", access.person_id)
     .is("archived_at", null)
     .not("status", "in", "(cancelled)")
@@ -52,6 +53,7 @@ export default async function MyDayPage({ searchParams }: { searchParams: Promis
                       <p className="text-sm text-muted">{j.title || j.kind} · {localTime(new Date(j.window_start), tz)}–{localTime(new Date(j.window_end), tz)}</p>
                     </Link>
                     <div className="mt-2 flex flex-wrap items-center gap-3 text-sm">
+                      {(() => { const c = Array.isArray(j.work_categories) ? j.work_categories[0] : j.work_categories; return c ? <CategoryBadge name={c.name} color={c.color} /> : null; })()}
                       <StatusBadge status={j.status} />
                       {p?.address ? (
                         <a className="inline-flex min-h-9 items-center rounded-brand border border-line bg-card px-3 font-semibold text-accent" target="_blank" rel="noopener noreferrer" href={`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(p.address)}`}>Directions</a>

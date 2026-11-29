@@ -2,14 +2,15 @@ import Link from "next/link";
 import { localDate, localTime } from "@bg/core";
 import { AppShell } from "@/components/app-shell";
 import { Badge, Card, EmptyState, LinkButton, PageHeader, Segmented, Select, StatusBadge } from "@/components/ui";
+import { CategoryBadge } from "@/components/category-badge";
 import { DecisionCard } from "@/components/decision-card";
+import { loadCategories } from "@/lib/server/categories";
 import { requireAccess } from "@/lib/access";
 import { decisionsByIds } from "@/lib/server/decision-views";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { Board, type BoardJob, type BoardRow } from "./board";
 
 const DISPLAY_TZ = "America/New_York";
-const KINDS = ["turnover", "inspection", "maintenance", "winterization", "seasonal", "hk_room", "other"];
 
 function addDays(iso: string, n: number) {
   const d = new Date(`${iso}T12:00:00Z`);
@@ -18,12 +19,12 @@ function addDays(iso: string, n: number) {
 }
 
 export default async function SchedulePage({ searchParams }: {
-  searchParams: Promise<{ start?: string; view?: string; by?: string; kind?: string; property?: string }>;
+  searchParams: Promise<{ start?: string; view?: string; by?: string; category?: string; property?: string }>;
 }) {
   const access = await requireAccess();
   const sp = await searchParams;
   const view = sp.view === "day" ? "day" : sp.view === "list" ? "list" : "week";
-  const by = sp.by === "property" ? "property" : "person";
+  const by = sp.by === "property" ? "property" : sp.by === "category" ? "category" : "person";
   const today = localDate(new Date(), DISPLAY_TZ);
   const start = /^\d{4}-\d{2}-\d{2}$/.test(sp.start ?? "") ? sp.start! : today;
   const nDays = view === "day" ? 1 : 7;
@@ -33,13 +34,15 @@ export default async function SchedulePage({ searchParams }: {
 
   let q = supabase
     .from("jobs")
-    .select("id, title, kind, status, window_start, window_end, scheduled_start, assignee_person_id, property_id, window_too_short, properties(name, timezone)")
+    .select("id, title, kind, status, window_start, window_end, scheduled_start, assignee_person_id, property_id, category_id, window_too_short, properties(name, timezone)")
     .is("archived_at", null)
     .gte("window_start", new Date(`${addDays(start, -1)}T00:00:00Z`).toISOString())
     .lt("window_start", new Date(`${addDays(start, nDays + 1)}T00:00:00Z`).toISOString())
     .order("window_start");
-  if (KINDS.includes(sp.kind ?? "")) q = q.eq("kind", sp.kind!);
+  if (/^[0-9a-f-]{36}$/.test(sp.category ?? "")) q = q.eq("category_id", sp.category!);
   if (/^[0-9a-f-]{36}$/.test(sp.property ?? "")) q = q.eq("property_id", sp.property!);
+  const categories = await loadCategories(supabase);
+  const catById = new Map(categories.map((c) => [c.id, c]));
   const [{ data: jobs }, { data: decisions }, { data: properties }, { data: people }, { data: gaps }] = await Promise.all([
     q,
     supabase.from("decisions").select("home_entity_id").eq("home_entity_type", "job").eq("status", "open"),
@@ -63,6 +66,7 @@ export default async function SchedulePage({ searchParams }: {
       id: j.id, title: j.title || j.kind, kind: j.kind, property: p?.name ?? "", propertyId: j.property_id,
       day: localDate(s, tz),
       timeLabel: `${localTime(new Date(j.window_start), tz)}–${localTime(new Date(j.window_end), tz)}${localDate(new Date(j.window_end), tz) !== localDate(new Date(j.window_start), tz) ? " (+)" : ""}`,
+      categoryId: j.category_id, categoryName: catById.get(j.category_id ?? "")?.name ?? "", categoryColor: catById.get(j.category_id ?? "")?.color ?? "slate",
       status: j.status, assigneeId: j.assignee_person_id, tooShort: Boolean(j.window_too_short), openDecisions: openByJob.get(j.id) ?? 0,
     };
   }).filter((j) => days.includes(j.day));
@@ -70,10 +74,12 @@ export default async function SchedulePage({ searchParams }: {
   const fieldPeople = (people ?? []).filter((p) => (p.memberships ?? []).some((m: { role: string }) => ["cleaner", "maintenance", "contractor", "hk_lead"].includes(m.role)));
   const rows: BoardRow[] = by === "person"
     ? [{ id: "unassigned", label: "Unassigned", personId: null }, ...fieldPeople.map((p) => ({ id: p.id, label: p.full_name, personId: p.id }))]
-    : (properties ?? []).filter((p) => boardJobs.some((j) => j.propertyId === p.id)).map((p) => ({ id: p.id, label: p.name, personId: null }));
+    : by === "category"
+      ? categories.filter((c) => boardJobs.some((j) => j.categoryId === c.id)).map((c) => ({ id: c.id, label: c.name, personId: null, color: c.color }))
+      : (properties ?? []).filter((p) => boardJobs.some((j) => j.propertyId === p.id)).map((p) => ({ id: p.id, label: p.name, personId: null }));
   const dayLabels = days.map((d) => ({ iso: d, label: new Date(`${d}T12:00:00Z`).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" }) }));
   const link = (patch: Record<string, string>) => {
-    const params = new URLSearchParams({ start, view, by, ...(sp.kind ? { kind: sp.kind } : {}), ...(sp.property ? { property: sp.property } : {}), ...patch });
+    const params = new URLSearchParams({ start, view, by, ...(sp.category ? { category: sp.category } : {}), ...(sp.property ? { property: sp.property } : {}), ...patch });
     return `/schedule?${params.toString()}`;
   };
 
@@ -95,11 +101,12 @@ export default async function SchedulePage({ searchParams }: {
         <Segmented label="Group by" items={[
           { href: link({ by: "person" }), label: "By person", active: by === "person" },
           { href: link({ by: "property" }), label: "By property", active: by === "property" },
+          { href: link({ by: "category" }), label: "By category", active: by === "category" },
         ]} />
         <form className="flex flex-wrap items-center gap-2 text-sm lg:ml-auto" action="/schedule">
           <input type="hidden" name="start" value={start} /><input type="hidden" name="view" value={view} /><input type="hidden" name="by" value={by} />
-          <Select name="kind" defaultValue={sp.kind ?? ""} aria-label="Job type" className="min-h-9 text-sm">
-            <option value="">All job types</option>{KINDS.map((k) => <option key={k} value={k}>{k.replace("_", " ")}</option>)}
+          <Select name="category" defaultValue={sp.category ?? ""} aria-label="Category" className="min-h-9 text-sm">
+            <option value="">All categories</option>{categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
           </Select>
           <Select name="property" defaultValue={sp.property ?? ""} aria-label="Property" className="min-h-9 text-sm">
             <option value="">All properties</option>{(properties ?? []).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
@@ -132,6 +139,7 @@ export default async function SchedulePage({ searchParams }: {
                       <span className="w-28 shrink-0 font-display">{j.timeLabel}</span>
                       <span className="font-semibold">{j.property}</span><span className="text-muted">{j.title}</span>
                       <span className="flex flex-wrap gap-1.5 sm:ml-auto">
+                        {j.categoryName ? <CategoryBadge name={j.categoryName} color={j.categoryColor} /> : null}
                         <StatusBadge status={j.status} />
                         {j.tooShort ? <Badge tone="bad">window too short</Badge> : null}
                         {j.openDecisions ? <Badge tone="bad">decision</Badge> : null}

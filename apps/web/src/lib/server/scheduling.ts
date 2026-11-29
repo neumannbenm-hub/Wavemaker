@@ -19,11 +19,17 @@ async function settingsFor(supabase: Db) {
   };
 }
 
+/** A job's category can require a skill (e.g. Cleaning → "cleaning"). */
+function categorySkill(c: { skill: string | null } | { skill: string | null }[] | null): string[] {
+  const one = Array.isArray(c) ? c[0] : c;
+  return one?.skill ? [one.skill] : [];
+}
+
 /** Run every live check for putting `personId` on `jobId`. */
 export async function previewAssignment(supabase: Db, jobId: string, personId: string, scheduledStart?: string | null): Promise<{ conflicts: Conflict[]; personName: string }> {
   const { data: job } = await supabase
     .from("jobs")
-    .select("id, title, kind, window_start, window_end, scheduled_start, estimated_minutes, required_skills, properties(name, latitude, longitude, timezone)")
+    .select("id, title, kind, window_start, window_end, scheduled_start, estimated_minutes, required_skills, work_categories(skill), properties(name, latitude, longitude, timezone)")
     .eq("id", jobId)
     .single();
   const { data: person } = await supabase.from("people").select("id, full_name, skills").eq("id", personId).single();
@@ -34,7 +40,7 @@ export async function previewAssignment(supabase: Db, jobId: string, personId: s
     id: job.id, title: job.title || job.kind, propertyName: prop?.name ?? "",
     start, minutes: job.estimated_minutes, windowStart: new Date(job.window_start), windowEnd: new Date(job.window_end),
     location: prop?.latitude != null && prop?.longitude != null ? { lat: Number(prop.latitude), lng: Number(prop.longitude) } : null,
-    requiredSkills: job.required_skills ?? [], timezone: prop?.timezone ?? "America/New_York",
+    requiredSkills: [...new Set([...(job.required_skills ?? []), ...categorySkill(job.work_categories)])], timezone: prop?.timezone ?? "America/New_York",
   };
   const from = new Date(start.getTime() - 24 * 3600_000).toISOString();
   const to = new Date(start.getTime() + 48 * 3600_000).toISOString();

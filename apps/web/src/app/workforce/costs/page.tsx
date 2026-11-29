@@ -1,7 +1,9 @@
 import Link from "next/link";
 import { jobPay, localDate } from "@bg/core";
+import { CategoryBadge } from "@/components/category-badge";
 import { Badge, Card, EmptyState, PageHeader, StatTile } from "@/components/ui";
 import { requireOwner } from "@/lib/access";
+import { loadCategories } from "@/lib/server/categories";
 import { laborCostMonth } from "@/lib/server/workforce";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
@@ -18,11 +20,20 @@ export default async function LaborCostPage({ searchParams }: { searchParams: Pr
   const sp = await searchParams;
   const month = /^\d{4}-\d{2}$/.test(sp.month ?? "") ? sp.month! : localDate(new Date(), "America/New_York").slice(0, 7);
   const supabase = await createSupabaseServerClient();
-  const [{ rows, forecast, jobs, rates }, { data: properties }, { data: people }] = await Promise.all([
+  const [{ rows, forecast, jobs, rates }, { data: properties }, { data: people }, categories] = await Promise.all([
     laborCostMonth(supabase, month),
     supabase.from("properties").select("id, name").order("name"),
     supabase.from("people").select("id, full_name, employment_type"),
+    loadCategories(supabase),
   ]);
+  const byCategory = new Map<string, { minutes: number; amount: number; jobs: number }>();
+  for (const j of jobs) {
+    const pay = jobPay(j, rates);
+    const k = j.categoryId ?? "none";
+    const e = byCategory.get(k) ?? { minutes: 0, amount: 0, jobs: 0 };
+    e.minutes += pay.minutes; e.amount += pay.amount ?? 0; e.jobs += 1;
+    byCategory.set(k, e);
+  }
   const name = new Map((properties ?? []).map((p) => [p.id, p.name]));
   const person = new Map((people ?? []).map((p) => [p.id, p]));
   const ids = [...new Set([...rows.map((r) => r.propertyId), ...forecast.keys()])].sort((a, b) => (name.get(a) ?? "").localeCompare(name.get(b) ?? ""));
@@ -81,6 +92,24 @@ export default async function LaborCostPage({ searchParams }: { searchParams: Pr
           </div>
         ) : <div className="p-5"><EmptyState title="No jobs this month" /></div>}
       </Card>
+      {byCategory.size ? (
+        <Card title="By category" className="mt-6" padded={false}>
+          <table className="data border-t border-line" data-testid="cost-by-category">
+            <thead><tr><th>Category</th><th className="text-right">Jobs</th><th className="text-right">Hours</th><th className="text-right">Labor cost</th></tr></thead>
+            <tbody>
+              {[...byCategory.entries()].map(([id, e]) => {
+                const c = categories.find((x) => x.id === id);
+                return (
+                  <tr key={id}>
+                    <td>{c ? <CategoryBadge name={c.name} color={c.color} /> : <span className="text-muted">No category</span>}</td>
+                    <td className="text-right">{e.jobs}</td><td className="text-right">{hrs(e.minutes)}</td><td className="text-right font-semibold">{money(Math.round(e.amount * 100) / 100)}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </Card>
+      ) : null}
       {byPerson.size ? (
         <Card title="By person" className="mt-6" padded={false}>
           <table className="data border-t border-line">

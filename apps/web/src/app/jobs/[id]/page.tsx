@@ -3,7 +3,11 @@ import { notFound } from "next/navigation";
 import { localTime } from "@bg/core";
 import { AppShell } from "@/components/app-shell";
 import { DecisionCard } from "@/components/decision-card";
-import { Badge, Card, DataList, PageHeader, StatusBadge } from "@/components/ui";
+import { ActionForm } from "@/components/action-form";
+import { CategoryBadge } from "@/components/category-badge";
+import { Badge, Card, DataList, PageHeader, Select, StatusBadge } from "@/components/ui";
+import { loadCategories } from "@/lib/server/categories";
+import { setJobCategory } from "../actions";
 import { requireAccess } from "@/lib/access";
 import { decisionsFor } from "@/lib/server/decision-views";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -17,12 +21,13 @@ export default async function JobPage({ params }: { params: Promise<{ id: string
   const supabase = await createSupabaseServerClient();
   const { data: job } = await supabase
     .from("jobs")
-    .select("*, properties(id, name, timezone, address), units(name)")
+    .select("*, properties(id, name, timezone, address), units(name), work_categories(id, name, color)")
     .eq("id", id)
     .maybeSingle();
   if (!job) notFound();
   const prop = Array.isArray(job.properties) ? job.properties[0] : job.properties;
   const unit = Array.isArray(job.units) ? job.units[0] : job.units;
+  const category = Array.isArray(job.work_categories) ? job.work_categories[0] : job.work_categories;
   const tz = prop?.timezone ?? "America/New_York";
   const isAssignee = job.assignee_person_id === access.person_id;
   const isManager = access.is_owner || access.memberships.some((m) => ["gm", "hk_lead"].includes(m.role));
@@ -44,6 +49,7 @@ export default async function JobPage({ params }: { params: Promise<{ id: string
       <PageHeader back={{ href: "/schedule", label: "Schedule" }} testId="job-title" title={job.title || job.kind} eyebrow={job.kind.replace("_", " ")}
         description={<><Link className="link" href={`/properties/${prop?.id}`}>{prop?.name}</Link>{unit && unit.name !== "Whole home" ? ` · Room ${unit.name}` : ""}</>}>
         <div className="flex flex-wrap gap-2">
+          {category ? <CategoryBadge name={category.name} color={category.color} /> : null}
           <StatusBadge status={job.status} />
           {job.window_too_short ? <Badge tone="bad">Window shorter than the {job.estimated_minutes}-minute turnover</Badge> : null}
         </div>
@@ -74,6 +80,17 @@ export default async function JobPage({ params }: { params: Promise<{ id: string
           ) : null}
         </Card>
       </div>
+
+      {isManager && job.status !== "completed" ? (
+        <Card title="Category" className="mt-5" description="What kind of work this is. Used for filtering, skills, pay rates and reports.">
+          <ActionForm action={setJobCategory} submitLabel="Change category" testId="job-category-form" className="flex flex-wrap items-end gap-3 !space-y-0">
+            <input type="hidden" name="job_id" value={job.id} />
+            <Select name="category_id" defaultValue={job.category_id ?? ""} aria-label="Category">
+              {(await loadCategories(supabase)).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+            </Select>
+          </ActionForm>
+        </Card>
+      ) : null}
 
       {isAssignee ? <FieldPanel jobId={job.id} status={job.status} /> : null}
       {job.notes ? <Card title="Notes" className="mt-4"><p className="whitespace-pre-wrap text-sm">{job.notes}</p></Card> : null}

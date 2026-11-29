@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import type { Conflict } from "@bg/core";
+import { CategoryDot } from "@/components/category-badge";
 import { Button } from "@/components/ui";
 import { assignFromBoard } from "./actions";
 
@@ -10,6 +11,9 @@ export interface BoardJob {
   id: string;
   title: string;
   kind: string;
+  categoryId: string | null;
+  categoryName: string;
+  categoryColor: string;
   property: string;
   propertyId: string;
   day: string; // YYYY-MM-DD local
@@ -19,7 +23,7 @@ export interface BoardJob {
   tooShort: boolean;
   openDecisions: number;
 }
-export interface BoardRow { id: string; label: string; personId: string | null }
+export interface BoardRow { id: string; label: string; personId: string | null; color?: string }
 
 const STATUS_STYLE: Record<string, string> = {
   unassigned: "border-warn bg-warn-soft",
@@ -35,7 +39,7 @@ export function Board({ days, rows, jobs, rowKey, canAssign }: {
   days: { iso: string; label: string; short?: boolean }[];
   rows: BoardRow[];
   jobs: BoardJob[];
-  rowKey: "person" | "property";
+  rowKey: "person" | "property" | "category";
   canAssign: boolean;
 }) {
   const router = useRouter();
@@ -65,7 +69,8 @@ export function Board({ days, rows, jobs, rowKey, canAssign }: {
   }
 
   const cellJobs = (row: BoardRow, day: string) =>
-    jobs.filter((j) => j.day === day && (rowKey === "person" ? (row.personId ? j.assigneeId === row.personId : !j.assigneeId) : j.propertyId === row.id));
+    jobs.filter((j) => j.day === day && (rowKey === "person" ? (row.personId ? j.assigneeId === row.personId : !j.assigneeId)
+      : rowKey === "category" ? j.categoryId === row.id : j.propertyId === row.id));
 
   return (
     <div>
@@ -84,7 +89,7 @@ export function Board({ days, rows, jobs, rowKey, canAssign }: {
         <table className="w-full min-w-[900px] table-fixed border-collapse text-xs" data-testid="schedule-board">
           <thead>
             <tr>
-              <th className="sticky left-0 z-10 w-44 border-b border-line bg-subtle p-3 text-left text-[11px] font-semibold uppercase tracking-[0.1em] text-muted">{rowKey === "person" ? "Person" : "Property"}</th>
+              <th className="sticky left-0 z-10 w-44 border-b border-line bg-subtle p-3 text-left text-[11px] font-semibold uppercase tracking-[0.1em] text-muted">{rowKey === "person" ? "Person" : rowKey === "category" ? "Category" : "Property"}</th>
               {days.map((d) => (
                 <th key={d.iso} className={`border-b border-l border-line p-3 text-left text-[11px] font-semibold uppercase tracking-[0.1em] ${d.short ? "bg-danger-soft text-danger" : "bg-subtle text-muted"}`}>
                   {d.label}{d.short ? <span className="mt-0.5 block normal-case tracking-normal" data-testid="day-short">Short-staffed</span> : null}
@@ -95,7 +100,7 @@ export function Board({ days, rows, jobs, rowKey, canAssign }: {
           <tbody>
             {rows.map((row) => (
               <tr key={row.id} data-testid={`row-${row.label}`}>
-                <th className={`sticky left-0 z-10 border-b border-line bg-card p-3 text-left align-top text-sm font-semibold ${row.personId === null && rowKey === "person" ? "text-warn" : ""}`}>{row.label}</th>
+                <th className={`sticky left-0 z-10 border-b border-line bg-card p-3 text-left align-top text-sm font-semibold ${row.personId === null && rowKey === "person" ? "text-warn" : ""}`}>{row.color ? <span className="mr-1.5 inline-block align-middle"><CategoryDot color={row.color} /></span> : null}{row.label}</th>
                 {days.map((d) => (
                   <td
                     key={d.iso}
@@ -113,7 +118,8 @@ export function Board({ days, rows, jobs, rowKey, canAssign }: {
                           data-testid={`job-${j.id}`}
                           className={`block rounded-[6px] border-l-[3px] px-2 py-1.5 transition hover:shadow-md ${canAssign ? "cursor-grab active:cursor-grabbing" : ""} ${STATUS_STYLE[j.status] ?? ""}`}
                         >
-                          <span className="block truncate font-semibold">{rowKey === "person" ? j.property : j.title}</span>
+                          <span className="flex items-center gap-1.5 truncate font-semibold">{rowKey !== "category" ? <CategoryDot color={j.categoryColor} /> : null}<span className="truncate">{rowKey === "property" ? j.title : j.property}</span></span>
+                          {rowKey === "person" ? <span className="block truncate text-[11px] text-muted">{j.categoryName}</span> : null}
                           <span className="block truncate text-muted">{j.timeLabel}</span>
                           {j.tooShort ? <span className="block font-semibold text-danger">⚠ window too short</span> : null}
                           {j.openDecisions > 0 ? <span className="mt-0.5 inline-block rounded-full bg-danger px-1.5 text-[10px] font-bold uppercase tracking-wide text-white dark:text-[#26323e]" data-testid="job-decision-badge">decision</span> : null}

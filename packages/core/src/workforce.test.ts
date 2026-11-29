@@ -118,6 +118,12 @@ describe("pay rates", () => {
     expect(resolveRate(RATES, { personId: "B", propertyId: "P2", jobKind: "other", date: "2026-12-01" })).toBeNull();
   });
 
+  it("matches a rate set for a work category", () => {
+    const rates: PayRate[] = [...RATES, { id: "pool", personId: null, propertyId: null, jobKind: null, categoryId: "cat-pool", basis: "per_job", amount: 70, effectiveFrom: null, effectiveTo: null }];
+    expect(resolveRate(rates, { personId: "B", propertyId: "P2", jobKind: "other", categoryId: "cat-pool", date: "2026-12-01" })?.id).toBe("pool");
+    expect(resolveRate(rates, { personId: "B", propertyId: "P2", jobKind: "other", categoryId: "cat-other", date: "2026-12-01" })).toBeNull();
+  });
+
   it("prices a job per job, by the hour (actual or estimated time), or by its own fixed amount", () => {
     expect(jobPay(JOBS[0]!, RATES)).toMatchObject({ minutes: 210, minutesSource: "actual", amount: 120, basis: "per_job" });
     expect(jobPay(JOBS[1]!, RATES)).toMatchObject({ minutes: 90, minutesSource: "estimated", amount: 45, basis: "hourly" });

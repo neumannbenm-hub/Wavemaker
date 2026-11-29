@@ -1,11 +1,17 @@
 "use client";
 import Link from "next/link";
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import { Button, Input, Select } from "@/components/ui";
 import { createJobs, type NewJobState } from "../actions";
 
-export function NewJobForm({ properties }: { properties: { id: string; name: string }[] }) {
+export interface CategoryOption { id: string; name: string; slug: string; minutes: number | null; skill: string | null }
+
+export function NewJobForm({ properties, categories }: { properties: { id: string; name: string }[]; categories: CategoryOption[] }) {
   const [state, action, pending] = useActionState<NewJobState, FormData>(createJobs, { status: "idle" });
+  const first = categories.find((c) => c.slug === "inspection") ?? categories[0];
+  const [categoryId, setCategoryId] = useState(first?.id ?? "");
+  const [minutes, setMinutes] = useState(String(first?.minutes ?? 120));
+  const current = categories.find((c) => c.id === categoryId);
   if (state.status === "confirm") {
     return (
       <form action={action} className="space-y-3" data-testid="bulk-confirm">
@@ -24,11 +30,15 @@ export function NewJobForm({ properties }: { properties: { id: string; name: str
   return (
     <form action={action} className="space-y-3" data-testid="new-job-form">
       <div className="grid gap-3 md:grid-cols-2">
-        <label className="block text-sm">Type
-          <Select name="kind" defaultValue="inspection" className="w-full">
-            <option value="inspection">Inspection</option><option value="maintenance">Maintenance</option>
-            <option value="winterization">Winterization</option><option value="seasonal">Seasonal project</option><option value="other">Other</option>
+        <label className="block text-sm">Category
+          <Select name="category_id" value={categoryId} className="w-full" onChange={(e) => {
+            setCategoryId(e.target.value);
+            const c = categories.find((x) => x.id === e.target.value);
+            if (c?.minutes) setMinutes(String(c.minutes));
+          }}>
+            {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
           </Select>
+          {current?.skill ? <span className="mt-1 block text-xs font-normal text-muted">Needs someone with the &ldquo;{current.skill}&rdquo; skill.</span> : null}
         </label>
         <label className="block text-sm">Title<Input name="title" required maxLength={200} placeholder="e.g. Winterize plumbing" /></label>
         <label className="block text-sm">Date<Input name="date" type="date" required /></label>
@@ -36,8 +46,8 @@ export function NewJobForm({ properties }: { properties: { id: string; name: str
           <label className="block text-sm">From<Input name="start_time" type="time" defaultValue="09:00" required /></label>
           <label className="block text-sm">Until<Input name="end_time" type="time" defaultValue="17:00" required /></label>
         </div>
-        <label className="block text-sm">Length (minutes)<Input name="estimated_minutes" type="number" min={15} defaultValue={120} required /></label>
-        <label className="block text-sm">Skills needed (comma separated)<Input name="required_skills" placeholder="e.g. winterization" /></label>
+        <label className="block text-sm">Length (minutes)<Input name="estimated_minutes" type="number" min={15} value={minutes} onChange={(e) => setMinutes(e.target.value)} required /></label>
+        <label className="block text-sm">Extra skills needed (optional, comma separated)<Input name="required_skills" placeholder="e.g. electrical" /></label>
       </div>
       <fieldset className="text-sm">
         <legend className="mb-1 font-medium">Properties</legend>

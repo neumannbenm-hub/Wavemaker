@@ -22,6 +22,8 @@ export async function sweepWorkforce(sql: Sql, log: Logger, alert: (a: AlertJob)
   };
   const minGapDays = Number(await getSetting(sql, "workforce.hiring_min_gap_days", 3));
   const kindSkills = await getSetting<KindSkills>(sql, "workforce.kind_skills", {});
+  const [cleaning] = await sql<{ skill: string | null }>(`select skill from public.work_categories where slug = 'cleaning' and archived_at is null`);
+  if (cleaning?.skill) kindSkills.hk_room = cleaning.skill;
   const days = dayRange(localDate(now, DISPLAY_TZ), horizon);
   const first = days[0]!;
   const last = days[days.length - 1]!;
@@ -33,10 +35,10 @@ export async function sweepWorkforce(sql: Sql, log: Logger, alert: (a: AlertJob)
   const groups = [...new Set(properties.map((p) => p.group_id!))];
   const hotelIds = properties.filter((p) => p.business_unit === "hotel").map((p) => p.id);
 
-  const jobs = await sql<{ property_id: string; start: string; estimated_minutes: number; kind: string; required_skills: string[]; status: string }>(
-    `select property_id, coalesce(scheduled_start, window_start) as start, estimated_minutes, kind, required_skills, status
-     from public.jobs where archived_at is null and property_id = any($1::uuid[])
-       and coalesce(scheduled_start, window_start) >= $2::date - 1 and coalesce(scheduled_start, window_start) < $3::date + 2`,
+  const jobs = await sql<{ property_id: string; start: string; estimated_minutes: number; kind: string; required_skills: string[]; status: string; skill: string | null }>(
+    `select j.property_id, coalesce(j.scheduled_start, j.window_start) as start, j.estimated_minutes, j.kind, j.required_skills, j.status, c.skill
+     from public.jobs j left join public.work_categories c on c.id = j.category_id where j.archived_at is null and j.property_id = any($1::uuid[])
+       and coalesce(j.scheduled_start, j.window_start) >= $2::date - 1 and coalesce(j.scheduled_start, j.window_start) < $3::date + 2`,
     [properties.map((p) => p.id), first, last]);
   const stays = await sql<{ property_id: string; room_type: string | null; check_in: string; check_out: string; status: string }>(
     `select r.property_id, u.room_type, r.check_in::text, r.check_out::text, r.status from public.reservations r
@@ -50,7 +52,7 @@ export async function sweepWorkforce(sql: Sql, log: Logger, alert: (a: AlertJob)
     days,
     jobs: jobs.map((j) => ({
       propertyId: j.property_id, day: localDate(new Date(j.start), tzOf[j.property_id] ?? DISPLAY_TZ),
-      minutes: j.estimated_minutes, kind: j.kind, requiredSkills: j.required_skills ?? [], status: j.status,
+      minutes: j.estimated_minutes, kind: j.kind, requiredSkills: j.required_skills ?? [], status: j.status, skill: j.skill,
     })),
     stays: stays.map((s) => ({ propertyId: s.property_id, roomType: s.room_type, checkIn: s.check_in, checkOut: s.check_out, status: s.status })),
     standards: standards.map((s): LaborStandard => ({ propertyId: s.property_id, jobKind: s.job_kind, roomType: s.room_type, cleanType: s.clean_type, minutes: s.minutes })),
