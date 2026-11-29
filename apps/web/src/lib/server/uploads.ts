@@ -7,7 +7,7 @@ const OK_TYPES = ["image/jpeg", "image/png", "image/webp", "image/heic", "applic
 const EXT: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "image/heic": "heic", "application/pdf": "pdf" };
 
 /** Store a photo or PDF in the private bucket under its property, and record it. */
-export async function saveAttachment(supabase: Db, opts: { file: File; propertyId: string; entityType: "item" | "claim"; entityId: string; isSample?: boolean }) {
+export async function saveAttachment(supabase: Db, opts: { file: File; propertyId: string; entityType: "item" | "claim" | "asset"; entityId: string; isSample?: boolean }) {
   const { file } = opts;
   if (!file || file.size === 0) throw new Error("Choose a file.");
   if (!OK_TYPES.includes(file.type)) throw new Error("Photos (JPG, PNG, WebP, HEIC) or PDFs only.");

@@ -93,6 +93,95 @@ export type Database = {
           },
         ];
       };
+      assets: {
+        Row: {
+          archived_at: string | null;
+          archived_by: string | null;
+          created_at: string;
+          id: string;
+          installed_on: string | null;
+          is_sample: boolean;
+          kind: string;
+          location: string;
+          make: string | null;
+          model: string | null;
+          name: string;
+          notes: string;
+          property_id: string;
+          serial_number: string | null;
+          status: string;
+          unit_id: string | null;
+          updated_at: string;
+          vendor_id: string | null;
+          warranty_until: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          archived_at?: string | null;
+          archived_by?: string | null;
+          created_at?: string;
+          id?: string;
+          installed_on?: string | null;
+          is_sample?: boolean;
+          kind?: string;
+          location?: string;
+          make?: string | null;
+          model?: string | null;
+          name: string;
+          notes?: string;
+          property_id: string;
+          serial_number?: string | null;
+          status?: string;
+          unit_id?: string | null;
+          updated_at?: string;
+          vendor_id?: string | null;
+          warranty_until?: string | null;
+        };
+        Update: {
+          archived_at?: string | null;
+          archived_by?: string | null;
+          created_at?: string;
+          id?: string;
+          installed_on?: string | null;
+          is_sample?: boolean;
+          kind?: string;
+          location?: string;
+          make?: string | null;
+          model?: string | null;
+          name?: string;
+          notes?: string;
+          property_id?: string;
+          serial_number?: string | null;
+          status?: string;
+          unit_id?: string | null;
+          updated_at?: string;
+          vendor_id?: string | null;
+          warranty_until?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "assets_property_id_fkey";
+            columns: ["property_id"];
+            isOneToOne: false;
+            referencedRelation: "properties";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "assets_unit_id_fkey";
+            columns: ["unit_id"];
+            isOneToOne: false;
+            referencedRelation: "units";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "assets_vendor_id_fkey";
+            columns: ["vendor_id"];
+            isOneToOne: false;
+            referencedRelation: "vendors";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       attachments: {
         Row: {
           archived_at: string | null;
@@ -1852,8 +1941,11 @@ export type Database = {
         Row: {
           archived_at: string | null;
           archived_by: string | null;
+          asset_id: string | null;
+          blocks_room: boolean;
           body: string;
           category_id: string | null;
+          completion_note: string;
           cost: number | null;
           created_at: string;
           created_by: string | null;
@@ -1861,25 +1953,34 @@ export type Database = {
           id: string;
           is_sample: boolean;
           job_id: string | null;
+          labor_minutes: number | null;
           owner_person_id: string | null;
           parent_id: string | null;
+          pm_due_on: string | null;
+          pm_plan_id: string | null;
           priority: string;
           property_id: string | null;
           resolved_at: string | null;
           source: string;
+          started_at: string | null;
           status: string;
           title: string;
           type: string;
           unit_id: string | null;
           updated_at: string;
+          vendor_eta: string | null;
           vendor_id: string | null;
+          vendor_requested_at: string | null;
         };
         ComputedFields: never;
         Insert: {
           archived_at?: string | null;
           archived_by?: string | null;
+          asset_id?: string | null;
+          blocks_room?: boolean;
           body?: string;
           category_id?: string | null;
+          completion_note?: string;
           cost?: number | null;
           created_at?: string;
           created_by?: string | null;
@@ -1887,24 +1988,33 @@ export type Database = {
           id?: string;
           is_sample?: boolean;
           job_id?: string | null;
+          labor_minutes?: number | null;
           owner_person_id?: string | null;
           parent_id?: string | null;
+          pm_due_on?: string | null;
+          pm_plan_id?: string | null;
           priority?: string;
           property_id?: string | null;
           resolved_at?: string | null;
           source?: string;
+          started_at?: string | null;
           status?: string;
           title: string;
           type: string;
           unit_id?: string | null;
           updated_at?: string;
+          vendor_eta?: string | null;
           vendor_id?: string | null;
+          vendor_requested_at?: string | null;
         };
         Update: {
           archived_at?: string | null;
           archived_by?: string | null;
+          asset_id?: string | null;
+          blocks_room?: boolean;
           body?: string;
           category_id?: string | null;
+          completion_note?: string;
           cost?: number | null;
           created_at?: string;
           created_by?: string | null;
@@ -1912,20 +2022,33 @@ export type Database = {
           id?: string;
           is_sample?: boolean;
           job_id?: string | null;
+          labor_minutes?: number | null;
           owner_person_id?: string | null;
           parent_id?: string | null;
+          pm_due_on?: string | null;
+          pm_plan_id?: string | null;
           priority?: string;
           property_id?: string | null;
           resolved_at?: string | null;
           source?: string;
+          started_at?: string | null;
           status?: string;
           title?: string;
           type?: string;
           unit_id?: string | null;
           updated_at?: string;
+          vendor_eta?: string | null;
           vendor_id?: string | null;
+          vendor_requested_at?: string | null;
         };
         Relationships: [
+          {
+            foreignKeyName: "items_asset_id_fkey";
+            columns: ["asset_id"];
+            isOneToOne: false;
+            referencedRelation: "assets";
+            referencedColumns: ["id"];
+          },
           {
             foreignKeyName: "items_category_id_fkey";
             columns: ["category_id"];
@@ -1959,6 +2082,13 @@ export type Database = {
             columns: ["parent_id"];
             isOneToOne: false;
             referencedRelation: "items";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "items_pm_plan_id_fkey";
+            columns: ["pm_plan_id"];
+            isOneToOne: false;
+            referencedRelation: "maintenance_plans";
             referencedColumns: ["id"];
           },
           {
@@ -2294,6 +2424,118 @@ export type Database = {
             columns: ["unit_id"];
             isOneToOne: false;
             referencedRelation: "units";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      maintenance_plans: {
+        Row: {
+          active: boolean;
+          archived_at: string | null;
+          archived_by: string | null;
+          asset_id: string | null;
+          assignee_person_id: string | null;
+          blocks_room: boolean;
+          body: string;
+          created_at: string;
+          estimated_minutes: number | null;
+          every_count: number;
+          every_unit: string;
+          id: string;
+          is_sample: boolean;
+          last_generated_on: string | null;
+          lead_days: number;
+          next_due_on: string;
+          priority: string;
+          property_id: string;
+          title: string;
+          unit_id: string | null;
+          updated_at: string;
+          vendor_id: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          active?: boolean;
+          archived_at?: string | null;
+          archived_by?: string | null;
+          asset_id?: string | null;
+          assignee_person_id?: string | null;
+          blocks_room?: boolean;
+          body?: string;
+          created_at?: string;
+          estimated_minutes?: number | null;
+          every_count: number;
+          every_unit: string;
+          id?: string;
+          is_sample?: boolean;
+          last_generated_on?: string | null;
+          lead_days?: number;
+          next_due_on: string;
+          priority?: string;
+          property_id: string;
+          title: string;
+          unit_id?: string | null;
+          updated_at?: string;
+          vendor_id?: string | null;
+        };
+        Update: {
+          active?: boolean;
+          archived_at?: string | null;
+          archived_by?: string | null;
+          asset_id?: string | null;
+          assignee_person_id?: string | null;
+          blocks_room?: boolean;
+          body?: string;
+          created_at?: string;
+          estimated_minutes?: number | null;
+          every_count?: number;
+          every_unit?: string;
+          id?: string;
+          is_sample?: boolean;
+          last_generated_on?: string | null;
+          lead_days?: number;
+          next_due_on?: string;
+          priority?: string;
+          property_id?: string;
+          title?: string;
+          unit_id?: string | null;
+          updated_at?: string;
+          vendor_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "maintenance_plans_asset_id_fkey";
+            columns: ["asset_id"];
+            isOneToOne: false;
+            referencedRelation: "assets";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "maintenance_plans_assignee_person_id_fkey";
+            columns: ["assignee_person_id"];
+            isOneToOne: false;
+            referencedRelation: "people";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "maintenance_plans_property_id_fkey";
+            columns: ["property_id"];
+            isOneToOne: false;
+            referencedRelation: "properties";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "maintenance_plans_unit_id_fkey";
+            columns: ["unit_id"];
+            isOneToOne: false;
+            referencedRelation: "units";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "maintenance_plans_vendor_id_fkey";
+            columns: ["vendor_id"];
+            isOneToOne: false;
+            referencedRelation: "vendors";
             referencedColumns: ["id"];
           },
         ];
@@ -4274,6 +4516,10 @@ export type Database = {
       count_supply: {
         Args: { p_item: string; p_on_hand: number };
         Returns: string;
+      };
+      generate_maintenance_now: {
+        Args: { p_property: string };
+        Returns: number;
       };
       hk_finish: { Args: { p_at?: string; p_job: string }; Returns: undefined };
       hk_pause: { Args: { p_at?: string; p_job: string }; Returns: undefined };

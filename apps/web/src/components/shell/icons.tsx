@@ -15,6 +15,7 @@ const PATHS: Record<string, string> = {
   claims: "M12 3 4 6v6c0 4.5 3.4 8.3 8 9 4.6-.7 8-4.5 8-9V6l-8-3Zm-3 9 2 2 4-4",
   vendors: "M3 21h18M5 21V8l7-5 7 5v13M9 21v-6h6v6M9 11h.01M15 11h.01",
   workforce: "M4 20V10m6 10V4m6 16v-7m4 7H2",
+  maintenance: "M14.7 6.3a4 4 0 0 0-5.4 5.1L3.6 17.1a1.5 1.5 0 0 0 2.1 2.1l5.7-5.7a4 4 0 0 0 5.1-5.4l-2.5 2.5-2.1-.6-.6-2.1 2.4-2.6Z",
   signout: "M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10",
 };
 

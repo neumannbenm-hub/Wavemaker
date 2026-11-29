@@ -256,6 +256,27 @@ Screen" gives them an icon and lets it open full screen.
    inspector and by room type (weakest first), and recent failures. Open one to see every item, the
    re-clean, the work orders and the audit trail of every change.
 
+### Demo script (5e: maintenance, equipment and vendor work orders)
+
+1. As the Owner: **Maintenance** in the menu. **Work orders** lists open repairs and planned work at
+   every property, most urgent first. Repairs come from the room board, staff reports, inspections or
+   **New work order**.
+2. **New work order** at Sample Hotel B, Room 102, with **Take the room out of order** ticked: the room
+   is out of order on the board straight away. Pick the vendor *Sample Heating & Air*: the work order
+   warns that there's no insurance certificate on file, and **Draft email** opens a ready-written email
+   in your own email app (nothing is sent by the app; no door codes go in it). After you send it, press
+   **I sent it** and the work order shows as waiting on the vendor.
+3. Close it: status **Done** needs a note of what was done (plus labor minutes and cost). The room goes
+   back to **dirty** so housekeeping cleans it before the next guest. Every change is in its history.
+4. **Equipment** lists what's installed at each property (make, model, serial, warranty, service vendor).
+   Open *Room 101 PTAC unit*: its work orders, total spent, schedules and files (manuals, warranty).
+   **Report a problem** opens a work order linked to it, and it shows as **Needs repair** until done.
+5. **Schedules** is planned upkeep (e.g. clean the PTAC filter every 3 months). Each due date becomes one
+   work order a set number of days ahead, every morning, or press **Make them now**. A planned job that
+   takes a room out only does so once work starts.
+6. Sign in as `maintenance1@sample.test`: **Maintenance** shows only their property's work orders; they
+   can update and close them, add equipment and photos, but schedules are set by managers.
+
 ---
 
 ## Go-live checklist

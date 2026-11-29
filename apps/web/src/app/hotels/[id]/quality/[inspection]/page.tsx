@@ -52,7 +52,7 @@ export default async function InspectionDetailPage({ params }: { params: Promise
           {reclean ? <p className="mt-4 text-sm" data-testid="inspection-reclean">Re-clean: <span className="font-semibold">{reclean.title}</span> ({reclean.status}) · {reclean.notes}</p> : null}
           {(wos ?? []).length ? (
             <ul className="mt-3 space-y-1 text-sm" data-testid="inspection-work-orders">
-              {(wos ?? []).map((w) => <li key={w.id}><Link href={`/tickets/${w.id}`} className="font-semibold text-accent underline">{w.title}</Link> <span className="text-muted">({w.status})</span></li>)}
+              {(wos ?? []).map((w) => <li key={w.id}><Link href={`/maintenance/${w.id}`} className="font-semibold text-accent underline">{w.title}</Link> <span className="text-muted">({w.status})</span></li>)}
             </ul>
           ) : null}
         </Card>

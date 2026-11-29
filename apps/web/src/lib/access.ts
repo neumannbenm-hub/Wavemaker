@@ -48,6 +48,14 @@ export async function requireOwner(): Promise<Access> {
 
 export const isManager = (a: Access) => a.is_owner || a.memberships.some((m) => m.role === "gm" || m.role === "hk_lead");
 
+/** Maintenance pages: managers and maintenance staff. RLS scopes what each one sees. */
+export const canMaintain = (a: Access) => isManager(a) || a.memberships.some((m) => m.role === "maintenance");
+export async function requireMaintenance(): Promise<Access> {
+  const access = await requireAccess();
+  if (!canMaintain(access)) redirect("/");
+  return access;
+}
+
 /** Manager pages (Owner, GMs, housekeeping leads). RLS scopes what each one sees. */
 export async function requireManager(): Promise<Access> {
   const access = await requireAccess();

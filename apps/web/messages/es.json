@@ -17,7 +17,8 @@
     "claims": "Reclamaciones",
     "vendors": "Proveedores",
     "hotels": "Hoteles",
-    "myRooms": "Mis habitaciones"
+    "myRooms": "Mis habitaciones",
+    "maintenance": "Mantenimiento"
   },
   "login": {
     "title": "Iniciar sesión",

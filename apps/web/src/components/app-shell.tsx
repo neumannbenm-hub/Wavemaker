@@ -15,6 +15,7 @@ export async function AppShell({ access, children, attentionCount }: { access: A
   const t = await getTranslations("app");
   const isField = access.memberships.some((m) => FIELD_ROLES.includes(m.role));
   const isManager = access.is_owner || access.memberships.some((m) => ["gm", "hk_lead"].includes(m.role));
+  const canMaint = isManager || access.memberships.some((m) => m.role === "maintenance");
 
   const home: NavItem = { href: "/", label: t("home"), icon: "home", badge: attentionCount || undefined };
   const myDay: NavItem = { href: "/field", label: t("myDay"), icon: "day" };
@@ -27,6 +28,7 @@ export async function AppShell({ access, children, attentionCount }: { access: A
   const hotelRole = access.is_owner || access.memberships.some((m) => m.role === "hotel_staff" || m.role === "gm");
   const supplies: NavItem = { href: "/supplies", label: t("supplies"), icon: "supplies" };
   const claims: NavItem = { href: "/claims", label: t("claims"), icon: "claims" };
+  const maintenance: NavItem = { href: "/maintenance", label: t("maintenance"), icon: "maintenance" };
   const vendors: NavItem = { href: "/vendors", label: t("vendors"), icon: "vendors" };
   const me: NavItem = { href: "/me", label: t("me"), icon: "me" };
   const settings: NavItem = { href: "/settings", label: t("settings"), icon: "settings" };
@@ -34,7 +36,7 @@ export async function AppShell({ access, children, attentionCount }: { access: A
 
   const hotelStaff = !access.is_owner && access.memberships.some((m) => m.role === "hotel_staff");
   const myRooms: NavItem = { href: "/field/rooms", label: t("myRooms"), icon: "day" };
-  const main = [home, ...(hotelStaff ? [myRooms] : []), ...(isField && !hotelStaff ? [myDay] : []), schedule, ...(hotelRole ? [hotels] : []), properties, tickets, supplies, ...(isManager ? [claims, vendors, people, workforce] : [])];
+  const main = [home, ...(hotelStaff ? [myRooms] : []), ...(isField && !hotelStaff ? [myDay] : []), schedule, ...(hotelRole ? [hotels] : []), properties, tickets, ...(canMaint ? [maintenance] : []), supplies, ...(isManager ? [claims, vendors, people, workforce] : [])];
   const admin = access.is_owner ? [settings, audit] : [];
   const tabs = [home, hotelStaff ? myRooms : isField ? myDay : schedule, hotelStaff ? hotels : isField ? schedule : null, properties, me].filter((t): t is NavItem => Boolean(t)).slice(0, 5);
 

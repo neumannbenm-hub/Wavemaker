@@ -17,7 +17,8 @@
     "claims": "Claims",
     "vendors": "Vendors",
     "hotels": "Hotels",
-    "myRooms": "My rooms"
+    "myRooms": "My rooms",
+    "maintenance": "Maintenance"
   },
   "login": {
     "title": "Sign in",

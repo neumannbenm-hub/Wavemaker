@@ -204,3 +204,21 @@ insert into public.labor_standards (property_id, job_kind, room_type, clean_type
   ('d0000000-0000-4000-8000-000000000005', 'hk_room', 'King', 'stayover', 15, 0.5, 'Sample', true),
   ('d0000000-0000-4000-8000-000000000005', 'hk_room', 'Double Queen', 'departure', 40, 1.2, 'Sample', true),
   ('d0000000-0000-4000-8000-000000000005', 'hk_room', 'Double Queen', 'stayover', 20, 0.6, 'Sample', true);
+
+-- Phase 5e: FAKE equipment and a preventive plan at the pilot hotel, and a fake HVAC vendor.
+insert into public.vendors (id, name, services, contact_name, email, phone, notes, is_sample) values
+  ('f1000000-0000-4000-8000-000000000003', 'Sample Heating & Air', array['hvac'], 'Sam Sample', 'sam@hvac.sample.test', '(555) 010-0203', 'Fake vendor for demos.', true);
+insert into public.assets (id, property_id, unit_id, location, name, kind, make, model, serial_number, installed_on, warranty_until, vendor_id, is_sample) values
+  ('f2000000-0000-4000-8000-000000000001', 'd0000000-0000-4000-8000-000000000005',
+   (select id from public.units where property_id = 'd0000000-0000-4000-8000-000000000005' and name = '101'), 'Under the window', 'Room 101 PTAC unit', 'hvac',
+   'SampleAir', 'PT-12', 'SAMPLE-0001', current_date - 900, current_date + 200, 'f1000000-0000-4000-8000-000000000003', true),
+  ('f2000000-0000-4000-8000-000000000002', 'd0000000-0000-4000-8000-000000000005', null, 'Basement', 'Water heater', 'plumbing',
+   'SampleHeat', 'WH-80', 'SAMPLE-0002', current_date - 2000, current_date - 100, 'f1000000-0000-4000-8000-000000000001', true),
+  ('f2000000-0000-4000-8000-000000000003', 'd0000000-0000-4000-8000-000000000005', null, 'Floor 2 hallway', 'Ice machine', 'appliance',
+   'SampleIce', 'IM-1', 'SAMPLE-0003', current_date - 400, null, null, true);
+insert into public.maintenance_plans (id, property_id, unit_id, asset_id, title, body, every_count, every_unit, next_due_on, lead_days, is_sample) values
+  ('f3000000-0000-4000-8000-000000000001', 'd0000000-0000-4000-8000-000000000005',
+   (select id from public.units where property_id = 'd0000000-0000-4000-8000-000000000005' and name = '101'), 'f2000000-0000-4000-8000-000000000001',
+   'Clean PTAC filter', 'Pull the filter, rinse, dry, refit. Check the drain.', 3, 'month', current_date + 5, 7, true),
+  ('f3000000-0000-4000-8000-000000000002', 'd0000000-0000-4000-8000-000000000005', null, 'f2000000-0000-4000-8000-000000000003',
+   'Descale ice machine', '', 6, 'month', current_date + 60, 7, true);

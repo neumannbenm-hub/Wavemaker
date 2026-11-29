@@ -125,7 +125,7 @@ export default async function RoomPage({ params }: { params: Promise<{ id: strin
           </Card>
           <Card title="Work orders" padded={false}>
             <ul className="divide-y divide-line border-t border-line text-sm">
-              {(wos ?? []).map((w) => <li key={w.id}><Link href={`/tickets/${w.id}`} className="flex justify-between px-5 py-2.5 hover:bg-subtle"><span>{w.title}</span><Badge tone={w.status === "done" ? "good" : "warn"}>{w.status.replace("_", " ")}</Badge></Link></li>)}
+              {(wos ?? []).map((w) => <li key={w.id}><Link href={`/maintenance/${w.id}`} className="flex justify-between px-5 py-2.5 hover:bg-subtle"><span>{w.title}</span><Badge tone={w.status === "done" ? "good" : "warn"}>{w.status.replace("_", " ")}</Badge></Link></li>)}
               {(wos ?? []).length === 0 ? <li className="px-5 py-3 text-muted">None.</li> : null}
             </ul>
           </Card>

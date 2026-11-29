@@ -93,6 +93,15 @@ export async function registerJobs(boss: PgBoss, log: Logger) {
   await boss.work(QUEUES.opsReminders, async () => sweepOpsReminders(sql, log, alert));
   await boss.schedule(QUEUES.opsReminders, "13 13 * * *");
 
+  // Preventive maintenance: due plans become work orders (each due date once). Daily, and on demand.
+  await boss.createQueue(QUEUES.maintSweep, { retryLimit: 1, policy: "singleton" });
+  await boss.work(QUEUES.maintSweep, async () => {
+    const [r] = await sql<{ made: number }>(`select app.generate_maintenance(current_date) as made`);
+    log.info({ made: r?.made ?? 0 }, "maintenance plans checked");
+    return { made: r?.made ?? 0 };
+  });
+  await boss.schedule(QUEUES.maintSweep, "41 10 * * *");
+
   // Approved hotel room-status writes (only with the write switch on; never OwnerRez).
   await boss.createQueue(QUEUES.pmsWrite, { retryLimit: 0 });
   await boss.work<{ writeId: string }>(QUEUES.pmsWrite, async ([job]) => {

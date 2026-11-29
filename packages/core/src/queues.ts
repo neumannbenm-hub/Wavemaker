@@ -12,6 +12,7 @@ export const QUEUES = {
   opsReminders: "ops.reminders",
   pmsWrite: "pms.write",
   hkPlan: "hk.plan",
+  maintSweep: "maint.sweep",
 } as const;
 
 export type QueueName = (typeof QUEUES)[keyof typeof QUEUES];

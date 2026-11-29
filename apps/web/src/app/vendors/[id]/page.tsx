@@ -20,7 +20,7 @@ export default async function VendorPage({ params }: { params: Promise<{ id: str
   if (!v) notFound();
   const [{ data: docs }, { data: tickets }] = await Promise.all([
     supabase.from("vendor_documents").select("id, kind, title, expires_on, file_path").eq("vendor_id", id).is("archived_at", null).order("expires_on", { nullsFirst: false }),
-    supabase.from("items").select("id, title, status, priority, cost, created_at, properties(name)").eq("vendor_id", id).eq("type", "ticket").is("archived_at", null).order("created_at", { ascending: false }).limit(100),
+    supabase.from("items").select("id, type, title, status, priority, cost, created_at, properties(name)").eq("vendor_id", id).in("type", ["ticket", "work_order"]).is("archived_at", null).order("created_at", { ascending: false }).limit(100),
   ]);
   const paths = (docs ?? []).map((d) => d.file_path).filter(Boolean) as string[];
   const { data: signed } = paths.length ? await supabase.storage.from("attachments").createSignedUrls(paths, 600) : { data: [] };
@@ -66,14 +66,14 @@ export default async function VendorPage({ params }: { params: Promise<{ id: str
               </ActionForm>
             </div>
           </Card>
-          <Card title="Work history" description={`${(tickets ?? []).length} tickets · ${money(spent)} recorded cost`} padded={false}>
+          <Card title="Work history" description={`${(tickets ?? []).length} tickets and work orders · ${money(spent)} recorded cost`} padded={false}>
             {(tickets ?? []).length ? (
               <ul className="divide-y divide-line border-t border-line" data-testid="vendor-tickets">
                 {(tickets ?? []).map((t) => {
                   const p = Array.isArray(t.properties) ? t.properties[0] : t.properties;
                   return (
                     <li key={t.id}>
-                      <Link href={`/tickets/${t.id}`} className="flex flex-wrap items-center justify-between gap-2 px-5 py-3 hover:bg-subtle">
+                      <Link href={t.type === "work_order" ? `/maintenance/${t.id}` : `/tickets/${t.id}`} className="flex flex-wrap items-center justify-between gap-2 px-5 py-3 hover:bg-subtle">
                         <span><span className="font-semibold">{t.title}</span><span className="block text-sm text-muted">{p?.name} · {new Date(t.created_at).toLocaleDateString()}</span></span>
                         <span className="flex gap-1.5">{t.cost !== null ? <Badge>{money(Number(t.cost))}</Badge> : null}<Badge tone={PRIORITY_TONE[t.priority]}>{t.priority}</Badge><Badge tone={TICKET_STATUS_TONE[t.status]}>{t.status.replace("_", " ")}</Badge></span>
                       </Link>
