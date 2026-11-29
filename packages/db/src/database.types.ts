@@ -469,6 +469,82 @@ export type Database = {
           },
         ];
       };
+      coverage_days: {
+        Row: {
+          archived_at: string | null;
+          archived_by: string | null;
+          available_minutes: number;
+          by_property: NonNullable<Json>;
+          capacity_minutes: number;
+          computed_at: string;
+          created_at: string;
+          day: string;
+          decision_id: string | null;
+          demand_minutes: number;
+          gap_minutes: number;
+          id: string;
+          is_gap: boolean;
+          is_sample: boolean;
+          property_group_id: string;
+          skills: NonNullable<Json>;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          archived_at?: string | null;
+          archived_by?: string | null;
+          available_minutes: number;
+          by_property?: NonNullable<Json>;
+          capacity_minutes: number;
+          computed_at?: string;
+          created_at?: string;
+          day: string;
+          decision_id?: string | null;
+          demand_minutes: number;
+          gap_minutes: number;
+          id?: string;
+          is_gap?: boolean;
+          is_sample?: boolean;
+          property_group_id: string;
+          skills?: NonNullable<Json>;
+          updated_at?: string;
+        };
+        Update: {
+          archived_at?: string | null;
+          archived_by?: string | null;
+          available_minutes?: number;
+          by_property?: NonNullable<Json>;
+          capacity_minutes?: number;
+          computed_at?: string;
+          created_at?: string;
+          day?: string;
+          decision_id?: string | null;
+          demand_minutes?: number;
+          gap_minutes?: number;
+          id?: string;
+          is_gap?: boolean;
+          is_sample?: boolean;
+          property_group_id?: string;
+          skills?: NonNullable<Json>;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "coverage_days_decision_id_fkey";
+            columns: ["decision_id"];
+            isOneToOne: false;
+            referencedRelation: "decisions";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "coverage_days_property_group_id_fkey";
+            columns: ["property_group_id"];
+            isOneToOne: false;
+            referencedRelation: "property_groups";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       dead_letters: {
         Row: {
           attempts: number;
@@ -813,6 +889,82 @@ export type Database = {
           updated_at?: string;
         };
         Relationships: [];
+      };
+      hiring_needs: {
+        Row: {
+          archived_at: string | null;
+          archived_by: string | null;
+          created_at: string;
+          decided_at: string | null;
+          decided_by: string | null;
+          gap_days: number;
+          id: string;
+          is_sample: boolean;
+          property_group_id: string;
+          reason: string;
+          short_minutes: number;
+          skill: string;
+          source: string;
+          status: string;
+          updated_at: string;
+          window_end: string | null;
+          window_start: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          archived_at?: string | null;
+          archived_by?: string | null;
+          created_at?: string;
+          decided_at?: string | null;
+          decided_by?: string | null;
+          gap_days?: number;
+          id?: string;
+          is_sample?: boolean;
+          property_group_id: string;
+          reason?: string;
+          short_minutes?: number;
+          skill?: string;
+          source?: string;
+          status?: string;
+          updated_at?: string;
+          window_end?: string | null;
+          window_start?: string | null;
+        };
+        Update: {
+          archived_at?: string | null;
+          archived_by?: string | null;
+          created_at?: string;
+          decided_at?: string | null;
+          decided_by?: string | null;
+          gap_days?: number;
+          id?: string;
+          is_sample?: boolean;
+          property_group_id?: string;
+          reason?: string;
+          short_minutes?: number;
+          skill?: string;
+          source?: string;
+          status?: string;
+          updated_at?: string;
+          window_end?: string | null;
+          window_start?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "hiring_needs_decided_by_fkey";
+            columns: ["decided_by"];
+            isOneToOne: false;
+            referencedRelation: "people";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "hiring_needs_property_group_id_fkey";
+            columns: ["property_group_id"];
+            isOneToOne: false;
+            referencedRelation: "property_groups";
+            referencedColumns: ["id"];
+          },
+        ];
       };
       import_runs: {
         Row: {
@@ -1356,6 +1508,60 @@ export type Database = {
           },
         ];
       };
+      labor_standards: {
+        Row: {
+          archived_at: string | null;
+          archived_by: string | null;
+          clean_type: string | null;
+          created_at: string;
+          id: string;
+          is_sample: boolean;
+          job_kind: string;
+          minutes: number;
+          notes: string;
+          property_id: string | null;
+          room_type: string | null;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          archived_at?: string | null;
+          archived_by?: string | null;
+          clean_type?: string | null;
+          created_at?: string;
+          id?: string;
+          is_sample?: boolean;
+          job_kind: string;
+          minutes: number;
+          notes?: string;
+          property_id?: string | null;
+          room_type?: string | null;
+          updated_at?: string;
+        };
+        Update: {
+          archived_at?: string | null;
+          archived_by?: string | null;
+          clean_type?: string | null;
+          created_at?: string;
+          id?: string;
+          is_sample?: boolean;
+          job_kind?: string;
+          minutes?: number;
+          notes?: string;
+          property_id?: string | null;
+          room_type?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "labor_standards_property_id_fkey";
+            columns: ["property_id"];
+            isOneToOne: false;
+            referencedRelation: "properties";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       memberships: {
         Row: {
           all_properties: boolean;
@@ -1535,6 +1741,204 @@ export type Database = {
           },
           {
             foreignKeyName: "notifications_person_id_fkey";
+            columns: ["person_id"];
+            isOneToOne: false;
+            referencedRelation: "people";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      pay_periods: {
+        Row: {
+          approved_at: string | null;
+          approved_by: string | null;
+          archived_at: string | null;
+          archived_by: string | null;
+          created_at: string;
+          ends_on: string;
+          exported_at: string | null;
+          exported_by: string | null;
+          id: string;
+          is_sample: boolean;
+          notes: string;
+          starts_on: string;
+          status: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          approved_at?: string | null;
+          approved_by?: string | null;
+          archived_at?: string | null;
+          archived_by?: string | null;
+          created_at?: string;
+          ends_on: string;
+          exported_at?: string | null;
+          exported_by?: string | null;
+          id?: string;
+          is_sample?: boolean;
+          notes?: string;
+          starts_on: string;
+          status?: string;
+          updated_at?: string;
+        };
+        Update: {
+          approved_at?: string | null;
+          approved_by?: string | null;
+          archived_at?: string | null;
+          archived_by?: string | null;
+          created_at?: string;
+          ends_on?: string;
+          exported_at?: string | null;
+          exported_by?: string | null;
+          id?: string;
+          is_sample?: boolean;
+          notes?: string;
+          starts_on?: string;
+          status?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "pay_periods_approved_by_fkey";
+            columns: ["approved_by"];
+            isOneToOne: false;
+            referencedRelation: "people";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "pay_periods_exported_by_fkey";
+            columns: ["exported_by"];
+            isOneToOne: false;
+            referencedRelation: "people";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      pay_rates: {
+        Row: {
+          amount: number;
+          archived_at: string | null;
+          archived_by: string | null;
+          basis: string;
+          created_at: string;
+          effective_from: string | null;
+          effective_to: string | null;
+          id: string;
+          is_sample: boolean;
+          job_kind: string | null;
+          notes: string;
+          person_id: string | null;
+          property_id: string | null;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          amount: number;
+          archived_at?: string | null;
+          archived_by?: string | null;
+          basis: string;
+          created_at?: string;
+          effective_from?: string | null;
+          effective_to?: string | null;
+          id?: string;
+          is_sample?: boolean;
+          job_kind?: string | null;
+          notes?: string;
+          person_id?: string | null;
+          property_id?: string | null;
+          updated_at?: string;
+        };
+        Update: {
+          amount?: number;
+          archived_at?: string | null;
+          archived_by?: string | null;
+          basis?: string;
+          created_at?: string;
+          effective_from?: string | null;
+          effective_to?: string | null;
+          id?: string;
+          is_sample?: boolean;
+          job_kind?: string | null;
+          notes?: string;
+          person_id?: string | null;
+          property_id?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "pay_rates_person_id_fkey";
+            columns: ["person_id"];
+            isOneToOne: false;
+            referencedRelation: "people";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "pay_rates_property_id_fkey";
+            columns: ["property_id"];
+            isOneToOne: false;
+            referencedRelation: "properties";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      payroll_lines: {
+        Row: {
+          amount: number;
+          archived_at: string | null;
+          archived_by: string | null;
+          created_at: string;
+          employment_type: string | null;
+          id: string;
+          is_sample: boolean;
+          job_ids: string[];
+          jobs: number;
+          minutes: number;
+          pay_period_id: string;
+          person_id: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          amount: number;
+          archived_at?: string | null;
+          archived_by?: string | null;
+          created_at?: string;
+          employment_type?: string | null;
+          id?: string;
+          is_sample?: boolean;
+          job_ids?: string[];
+          jobs: number;
+          minutes: number;
+          pay_period_id: string;
+          person_id: string;
+          updated_at?: string;
+        };
+        Update: {
+          amount?: number;
+          archived_at?: string | null;
+          archived_by?: string | null;
+          created_at?: string;
+          employment_type?: string | null;
+          id?: string;
+          is_sample?: boolean;
+          job_ids?: string[];
+          jobs?: number;
+          minutes?: number;
+          pay_period_id?: string;
+          person_id?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "payroll_lines_pay_period_id_fkey";
+            columns: ["pay_period_id"];
+            isOneToOne: false;
+            referencedRelation: "pay_periods";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "payroll_lines_person_id_fkey";
             columns: ["person_id"];
             isOneToOne: false;
             referencedRelation: "people";
@@ -2500,6 +2904,10 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      approve_pay_period: {
+        Args: { p_lines: Json; p_period: string };
+        Returns: undefined;
+      };
       archive_access_code: { Args: { p_code_id: string }; Returns: undefined };
       cancel_decision: {
         Args: { p_decision: string; p_reason: string };
@@ -2510,6 +2918,10 @@ export type Database = {
       job_accept: { Args: { p_job: string }; Returns: undefined };
       job_check_in: { Args: { p_job: string }; Returns: undefined };
       job_check_out: { Args: { p_job: string }; Returns: undefined };
+      mark_pay_period_exported: {
+        Args: { p_period: string };
+        Returns: undefined;
+      };
       my_access: { Args: Record<PropertyKey, never>; Returns: Json };
       person_busy: {
         Args: { p_from: string; p_person: string; p_to: string };

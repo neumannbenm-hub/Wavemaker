@@ -120,3 +120,31 @@ insert into public.units (property_id, name, room_type, floor, pms_unit_id, is_s
 select 'd0000000-0000-4000-8000-000000000005', (100 * f + r)::text, case when r <= 2 then 'King' else 'Double Queen' end, f::text,
        'B' || (100 * f + r)::text, true
 from generate_series(1, 2) f, generate_series(1, 4) r;
+
+-- Phase 3 (workforce): more sample availability and FAKE sample pay rates.
+insert into public.availability_rules (person_id, weekday, start_time, end_time, is_sample)
+select 'b0000000-0000-4000-8000-000000000005', d, '09:00', '17:00', true from generate_series(1, 5) d;
+insert into public.availability_rules (person_id, weekday, start_time, end_time, is_sample)
+select 'b0000000-0000-4000-8000-000000000006', d, '09:00', '15:00', true from unnest(array[2, 4]) d;
+insert into public.availability_rules (person_id, weekday, start_time, end_time, is_sample)
+select 'b0000000-0000-4000-8000-000000000007', d, '07:00', '15:00', true from generate_series(0, 6) d;
+update public.people set skills = array['cleaning'] where id = 'b0000000-0000-4000-8000-000000000007';
+
+insert into public.pay_rates (person_id, property_id, job_kind, basis, amount, notes, is_sample) values
+  (null, null, 'turnover', 'per_job', 95.00, 'Sample default turnover rate', true),
+  ('b0000000-0000-4000-8000-000000000004', 'd0000000-0000-4000-8000-000000000001', 'turnover', 'per_job', 110.00, 'Sample: cleaner at Lakeview', true),
+  (null, null, 'inspection', 'per_job', 40.00, 'Sample inspection rate', true),
+  (null, null, 'maintenance', 'hourly', 32.00, 'Sample maintenance hourly rate', true),
+  ('b0000000-0000-4000-8000-000000000006', null, null, 'hourly', 45.00, 'Sample contractor hourly rate', true);
+
+-- FAKE completed jobs (last few days) so labor cost and payroll have something to show.
+insert into public.jobs (kind, title, property_id, window_start, window_end, estimated_minutes, assignee_person_id, status, checked_in_at, checked_out_at, source, is_sample) values
+  ('turnover', 'Sample turnover (done)', 'd0000000-0000-4000-8000-000000000001',
+   (current_date - 2) + time '11:00', (current_date - 2) + time '16:00', 180, 'b0000000-0000-4000-8000-000000000004', 'completed',
+   (current_date - 2) + time '11:05', (current_date - 2) + time '14:20', 'manual', true),
+  ('maintenance', 'Sample: replace porch light (done)', 'd0000000-0000-4000-8000-000000000002',
+   (current_date - 1) + time '13:00', (current_date - 1) + time '17:00', 90, 'b0000000-0000-4000-8000-000000000005', 'completed',
+   (current_date - 1) + time '13:10', (current_date - 1) + time '15:10', 'manual', true),
+  ('other', 'Sample: haul away old grill (done)', 'd0000000-0000-4000-8000-000000000002',
+   (current_date - 1) + time '09:00', (current_date - 1) + time '12:00', 60, 'b0000000-0000-4000-8000-000000000006', 'completed',
+   null, null, 'manual', true);

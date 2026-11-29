@@ -16,6 +16,18 @@ export async function decisionsFor(supabase: Db, access: Access, homeType: strin
     .neq("status", "cancelled")
     .order("status")
     .order("created_at", { ascending: false });
+  return toViews(supabase, access, data ?? []);
+}
+
+/** Specific decisions by id (e.g. coverage gaps shown on the schedule). */
+export async function decisionsByIds(supabase: Db, access: Access, ids: string[]): Promise<DecisionView[]> {
+  if (ids.length === 0) return [];
+  const { data } = await supabase.from("decisions").select("*").in("id", ids).neq("status", "cancelled")
+    .order("status").order("created_at", { ascending: false });
+  return toViews(supabase, access, data ?? []);
+}
+
+async function toViews(supabase: Db, access: Access, data: Database["public"]["Tables"]["decisions"]["Row"][]): Promise<DecisionView[]> {
   const ids = [...new Set((data ?? []).map((d) => d.answered_by).filter(Boolean) as string[])];
   const { data: people } = ids.length ? await supabase.from("people").select("id, full_name").in("id", ids) : { data: [] };
   const names = new Map((people ?? []).map((p) => [p.id, p.full_name]));

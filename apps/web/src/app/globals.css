@@ -181,8 +181,10 @@ table.data {
   border-spacing: 0;
   font-size: 0.875rem;
 }
-table.data th {
+:where(table.data th) {
   text-align: left;
+}
+table.data th {
   font-weight: 600;
   font-size: 0.75rem;
   text-transform: uppercase;

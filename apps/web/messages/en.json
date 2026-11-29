@@ -10,7 +10,8 @@
     "schedule": "Schedule",
     "people": "People",
     "me": "Me",
-    "myDay": "My day"
+    "myDay": "My day",
+    "workforce": "Workforce"
   },
   "login": {
     "title": "Sign in",

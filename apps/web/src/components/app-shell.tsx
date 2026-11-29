@@ -21,11 +21,12 @@ export async function AppShell({ access, children, attentionCount }: { access: A
   const schedule: NavItem = { href: "/schedule", label: t("schedule"), icon: "schedule" };
   const properties: NavItem = { href: "/properties", label: t("properties"), icon: "properties" };
   const people: NavItem = { href: "/people", label: t("people"), icon: "people" };
+  const workforce: NavItem = { href: "/workforce", label: t("workforce"), icon: "workforce" };
   const me: NavItem = { href: "/me", label: t("me"), icon: "me" };
   const settings: NavItem = { href: "/settings", label: t("settings"), icon: "settings" };
   const audit: NavItem = { href: "/audit", label: t("audit"), icon: "audit" };
 
-  const main = [home, ...(isField ? [myDay] : []), schedule, properties, ...(isManager ? [people] : [])];
+  const main = [home, ...(isField ? [myDay] : []), schedule, properties, ...(isManager ? [people, workforce] : [])];
   const admin = access.is_owner ? [settings, audit] : [];
   const tabs = [home, isField ? myDay : schedule, ...(isField ? [schedule] : []), properties, me].slice(0, 5);
 

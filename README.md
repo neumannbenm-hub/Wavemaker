@@ -4,7 +4,7 @@ The logged-in web app that runs Book and Gather's scheduling, workforce
 planning, hotel operations and AI agents, for the short-term rentals
 (OwnerRez) and the three hotels (Cloudbeds, Mews), on one shared core.
 
-**Status: Phase 1 (properties, scheduling, decisions, field app).** Every
+**Status: Phase 3 (workforce planning) on top of Phase 1 (properties, scheduling, decisions, field app).** Every
 rental has an information page (imported once from Notion, then edited
 here), access codes are encrypted and revealed only to the right people on
 the right days, turnovers are generated from bookings, managers assign work
@@ -15,7 +15,7 @@ Book N' Gather brand (slate, cream and mist; Averia Serif Libre and Source
 Serif 4), with a sidebar on computers and a tab bar on phones.
 
 **Build order (Ben, Nov 28):** every screen and non-AI feature first, AI
-agents last. Next: workforce planning, then tickets, supplies, claims and
+agents last. Done: design pass, workforce planning. Next: tickets, supplies, claims and
 vendors, then the hotel platform, then live OwnerRez/Turno connections, then
 the AI agents. Until then all connections run on fake data.
 
@@ -135,6 +135,30 @@ Sample sign-ins: `owner@`, `gm.hotel@`, `hk.lead@`, `cleaner1@`,
 `maintenance1@`, `contractor1@`, `frontdesk1@` (all `@sample.test`). All
 sample rows are marked `is_sample = true`.
 
+### Demo script (Phase 3: workforce planning)
+
+Run `pnpm db:reset`, start the website and the worker, and sign in as the Owner.
+
+1. **Settings → Integrations → OwnerRez → Sync now** (and Cloudbeds/Mews), so the fake bookings are in.
+2. **Workforce → Coverage → Recalculate now**, then refresh. The grid shows hours of work vs
+   schedulable staff hours for the next two weeks. *Sample Hotel B* has guests but nobody on
+   staff, so every day is red ("short").
+3. Click a red day. It opens the **Schedule** on that week: the day headers say *Short-staffed*,
+   and the coverage decision is right there. Answer **Flag a hiring need**.
+4. **Workforce → Hiring needs** lists the suggestion. Nothing is posted anywhere.
+5. **Workforce → Labor cost** (this month): Lakeview shows **$110.00** (one turnover at the
+   cleaner's $110 Lakeview rate); Dune House **$109.00** (2 h maintenance × $32 + 1 h contractor × $45).
+6. **Workforce → Payroll → New pay period** covering the last week. The period shows one item
+   that needs a look (a job with no check-in times) as a decision. **Approve as is**, then **Export CSV**.
+7. **Workforce → Pay rates / Standards**: add or retire a rate or a minutes-per-room standard
+   (Owner only; managers can read standards; staff see only their own rate).
+
+How the numbers work: work = scheduled jobs at their estimated minutes + hotel rooms checking out or
+staying over × the standard minutes for the room type. Available = each person's weekly
+availability minus approved time off, split evenly across the areas they work in, times the
+utilization target (85%). A day is short when work exceeds that by more than 60 minutes. All of
+these are settings.
+
 ---
 
 ## Go-live checklist
@@ -201,9 +225,9 @@ themselves on their **Me** page.
 
 | Check | Command | Proves |
 |---|---|---|
-| Unit tests | `pnpm test` | Code detection and redaction; OwnerRez read-only in stub, API, MCP and browser modes (same contract tests); Notion parsing; turnover windows and time zones; conflict checks; quiet hours; retries and rate limits; Twilio signatures |
-| Database tests | `pnpm test:db` | RLS on every table, who sees what, no deletes, codes only in the encrypted store, reveal rules and logging, idempotent sync, decision routing |
-| End-to-end | `pnpm test:e2e` | Sign-in and MFA, Notion import, Add property and codes, drag-and-drop conflicts answered on the job, text opt-in and STOP, reminders and escalation, a cleaner finishing a job on a phone (incl. offline photo) |
+| Unit tests | `pnpm test` | Labor forecast, coverage, pay rates and payroll against a hand-checked sample; code detection and redaction; OwnerRez read-only in stub, API, MCP and browser modes (same contract tests); Notion parsing; turnover windows and time zones; conflict checks; quiet hours; retries and rate limits; Twilio signatures |
+| Database tests | `pnpm test:db` | RLS on every table, who sees what, no deletes, codes only in the encrypted store, reveal rules and logging, idempotent sync, decision routing, pay and payroll visible to the Owner only, payroll frozen on approval |
+| End-to-end | `pnpm test:e2e` | Sign-in and MFA, Notion import, Add property and codes, drag-and-drop conflicts answered on the job, text opt-in and STOP, reminders and escalation, a cleaner finishing a job on a phone (incl. offline photo), a coverage gap answered on the schedule, labor cost and payroll CSV export |
 | OwnerRez guard | `pnpm check:guards` | No code can send a non-GET request to OwnerRez or register a webhook there |
 | Secret scan | gitleaks (CI and pre-commit) | No keys committed, anywhere in history |
 | Bundle check | `node scripts/check-client-bundle.mjs` | No secret reaches the browser |

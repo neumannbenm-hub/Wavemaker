@@ -2,7 +2,9 @@ import Link from "next/link";
 import { localDate, localTime } from "@bg/core";
 import { AppShell } from "@/components/app-shell";
 import { Badge, Card, EmptyState, LinkButton, PageHeader, Segmented, Select, StatusBadge } from "@/components/ui";
+import { DecisionCard } from "@/components/decision-card";
 import { requireAccess } from "@/lib/access";
+import { decisionsByIds } from "@/lib/server/decision-views";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { Board, type BoardJob, type BoardRow } from "./board";
 
@@ -38,12 +40,18 @@ export default async function SchedulePage({ searchParams }: {
     .order("window_start");
   if (KINDS.includes(sp.kind ?? "")) q = q.eq("kind", sp.kind!);
   if (/^[0-9a-f-]{36}$/.test(sp.property ?? "")) q = q.eq("property_id", sp.property!);
-  const [{ data: jobs }, { data: decisions }, { data: properties }, { data: people }] = await Promise.all([
+  const [{ data: jobs }, { data: decisions }, { data: properties }, { data: people }, { data: gaps }] = await Promise.all([
     q,
     supabase.from("decisions").select("home_entity_id").eq("home_entity_type", "job").eq("status", "open"),
     supabase.from("properties").select("id, name").eq("status", "active").order("name"),
     supabase.from("people").select("id, full_name, memberships(role)").eq("active", true).is("archived_at", null).order("full_name"),
+    canAssign
+      ? supabase.from("coverage_days").select("id, day, gap_minutes, decision_id, property_groups(name)").eq("is_gap", true)
+        .gte("day", days[0]!).lte("day", days[days.length - 1]!).order("day")
+      : Promise.resolve({ data: [] as { id: string; day: string; gap_minutes: number; decision_id: string | null; property_groups: { name: string } | { name: string }[] | null }[] }),
   ]);
+  const gapDays = new Set((gaps ?? []).map((g) => g.day));
+  const gapDecisions = await decisionsByIds(supabase, access, [...new Set((gaps ?? []).map((g) => g.decision_id).filter(Boolean) as string[])]);
   const openByJob = new Map<string, number>();
   for (const d of decisions ?? []) if (d.home_entity_id) openByJob.set(d.home_entity_id, (openByJob.get(d.home_entity_id) ?? 0) + 1);
 
@@ -100,6 +108,19 @@ export default async function SchedulePage({ searchParams }: {
         </form>
       </div>
 
+      {(gaps ?? []).length > 0 ? (
+        <Card tone="danger" title="Short-staffed days" className="mb-4" testId="coverage-gaps"
+          description="Forecast work is more than the hours your team is available. Details on the Workforce page.">
+          <ul className="mb-3 flex flex-wrap gap-2 text-sm">
+            {(gaps ?? []).map((g) => {
+              const grp = Array.isArray(g.property_groups) ? g.property_groups[0] : g.property_groups;
+              return <li key={g.id}><Badge tone="bad">{new Date(`${g.day}T12:00:00Z`).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" })} · {grp?.name} · short {Math.round((g.gap_minutes / 60) * 10) / 10} h</Badge></li>;
+            })}
+          </ul>
+          <div className="space-y-3">{gapDecisions.map((d) => <DecisionCard key={d.id} d={d} />)}</div>
+        </Card>
+      ) : null}
+
       {view === "list" ? (
         <div className="space-y-3" data-testid="schedule-list">
           {days.map((d, i) => (
@@ -124,7 +145,7 @@ export default async function SchedulePage({ searchParams }: {
           ))}
         </div>
       ) : (
-        <Board days={dayLabels} rows={rows} jobs={boardJobs} rowKey={by} canAssign={canAssign} />
+        <Board days={dayLabels.map((d) => ({ ...d, short: gapDays.has(d.iso) }))} rows={rows} jobs={boardJobs} rowKey={by} canAssign={canAssign} />
       )}
     </AppShell>
   );

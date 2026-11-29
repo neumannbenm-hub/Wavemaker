@@ -10,7 +10,8 @@
     "schedule": "Horario",
     "people": "Personas",
     "me": "Yo",
-    "myDay": "Mi día"
+    "myDay": "Mi día",
+    "workforce": "Personal"
   },
   "login": {
     "title": "Iniciar sesión",

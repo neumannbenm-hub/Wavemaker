@@ -5,6 +5,7 @@ import { sweepDecisions } from "./decisions-sweep";
 import { runNotionImport } from "./notion-import";
 import { deliverAlert, providersFromEnv, sendSmsConfirmation, sweepNotifications } from "./notify";
 import { connectionsToSync, syncConnection, type SyncOutcome } from "./sync";
+import { sweepWorkforce } from "./workforce";
 
 export { QUEUES };
 
@@ -47,6 +48,7 @@ export async function registerJobs(boss: PgBoss, log: Logger) {
     if (!job) return;
     const outcome = await syncConnection(sql, log, job.data.connectionId);
     await afterSync(sql, job.data.connectionId, outcome, alert);
+    if (outcome.ok && outcome.changed > 0) await boss.send(QUEUES.workforceSweep, {}, { singletonKey: "workforce", singletonSeconds: 60 });
     return { ok: outcome.ok, read: outcome.read, changed: outcome.changed, turnovers: outcome.turnovers, error: outcome.error };
   });
   await boss.createQueue(QUEUES.syncTick, { retryLimit: 0 });
@@ -77,6 +79,11 @@ export async function registerJobs(boss: PgBoss, log: Logger) {
   await boss.createQueue(QUEUES.decisionsSweep, { retryLimit: 0 });
   await boss.work(QUEUES.decisionsSweep, async () => sweepDecisions(sql, log, alert));
   await boss.schedule(QUEUES.decisionsSweep, "*/5 * * * *");
+
+  // Workforce: forecast, coverage gaps (as decisions on the schedule), hiring suggestions.
+  await boss.createQueue(QUEUES.workforceSweep, { retryLimit: 1, policy: "singleton" });
+  await boss.work(QUEUES.workforceSweep, async () => sweepWorkforce(sql, log, alert));
+  await boss.schedule(QUEUES.workforceSweep, "7 * * * *");
 }
 
 /** After each sync: tell people whose jobs moved (today/tomorrow), and the Owner about failures. */

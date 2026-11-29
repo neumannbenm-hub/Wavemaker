@@ -26,6 +26,8 @@ export function homePath(type: string, id: string | null, decisionId: string): s
   if (type === "property") return `/properties/${id}${anchor}`;
   if (type === "person") return `/people/${id}${anchor}`;
   if (type === "integration") return `/settings/integrations${anchor}`;
+  if (type === "coverage_day") return `/workforce/gap/${id}${anchor}`;
+  if (type === "pay_period") return `/workforce/payroll/${id}${anchor}`;
   return `/decisions/${decisionId}`;
 }
 

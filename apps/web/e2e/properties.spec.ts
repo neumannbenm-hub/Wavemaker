@@ -35,9 +35,10 @@ test("the owner adds a property, fills a section and stores an encrypted code", 
   await page.getByTestId("access-codes").getByRole("button", { name: "Reveal" }).click();
   await expect(page.getByTestId("code-value-Front door")).toHaveText("4521");
 
-  // The code never reaches the audit log.
+  // The code never reaches the audit log. (Match it as a standalone value: random ids and
+  // timestamps can contain the same digits, e.g. "b54521c8-…".)
   await page.goto("/audit");
-  await expect(page.getByTestId("audit-rows")).not.toContainText("4521");
+  await expect(page.getByTestId("audit-rows")).not.toContainText(/(?<![0-9a-f.:-])4521(?![0-9a-f])/i);
 });
 
 test("a cleaner sees field sections but no codes without a job today or tomorrow", async ({ page }) => {

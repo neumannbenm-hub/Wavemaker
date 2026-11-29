@@ -7,3 +7,4 @@ export * from "./time";
 export * from "./turnovers";
 export * from "./scheduling";
 export * from "./quiet-hours";
+export * from "./workforce";

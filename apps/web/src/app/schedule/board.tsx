@@ -32,7 +32,7 @@ const STATUS_STYLE: Record<string, string> = {
 };
 
 export function Board({ days, rows, jobs, rowKey, canAssign }: {
-  days: { iso: string; label: string }[];
+  days: { iso: string; label: string; short?: boolean }[];
   rows: BoardRow[];
   jobs: BoardJob[];
   rowKey: "person" | "property";
@@ -85,7 +85,11 @@ export function Board({ days, rows, jobs, rowKey, canAssign }: {
           <thead>
             <tr>
               <th className="sticky left-0 z-10 w-44 border-b border-line bg-subtle p-3 text-left text-[11px] font-semibold uppercase tracking-[0.1em] text-muted">{rowKey === "person" ? "Person" : "Property"}</th>
-              {days.map((d) => <th key={d.iso} className="border-b border-l border-line bg-subtle p-3 text-left text-[11px] font-semibold uppercase tracking-[0.1em] text-muted">{d.label}</th>)}
+              {days.map((d) => (
+                <th key={d.iso} className={`border-b border-l border-line p-3 text-left text-[11px] font-semibold uppercase tracking-[0.1em] ${d.short ? "bg-danger-soft text-danger" : "bg-subtle text-muted"}`}>
+                  {d.label}{d.short ? <span className="mt-0.5 block normal-case tracking-normal" data-testid="day-short">Short-staffed</span> : null}
+                </th>
+              ))}
             </tr>
           </thead>
           <tbody>

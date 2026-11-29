@@ -3,6 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database, Json } from "@bg/db";
 import { queueAlert } from "./alerts";
 import { assignJob } from "./scheduling";
+import { approvePeriodNow } from "./workforce";
 
 type Db = SupabaseClient<Database>;
 
@@ -67,6 +68,8 @@ export function homePath(type: string, id: string | null, decisionId?: string): 
     case "property": return `/properties/${id}${anchor}`;
     case "person": return `/people/${id}${anchor}`;
     case "integration": return `/settings/integrations${anchor}`;
+    case "coverage_day": return `/workforce/gap/${id}${anchor}`;
+    case "pay_period": return `/workforce/payroll/${id}${anchor}`;
     default: return `/decisions/${decisionId ?? id}`;
   }
 }
@@ -119,6 +122,22 @@ async function execute(
       if (!personId) throw new Error("No person on this assignment request.");
       const res = await assignJob(supabase, jobId, personId, { force: true, raiseDecision: true });
       return { assignedTo: personId, conflicts: res.conflicts.length };
+    }
+    case "coverage_gap": {
+      if (answer.option !== "hiring") return { recorded: answer.option };
+      const { data: day } = await supabase.from("coverage_days").select("property_group_id, skills, day").eq("id", d.home_entity_id ?? "").maybeSingle();
+      if (!day) throw new Error("Coverage day not found.");
+      const skills = (day.skills as { skill: string; gapMinutes: number }[]) ?? [];
+      const skill = [...skills].sort((a, b) => b.gapMinutes - a.gapMinutes)[0]?.skill ?? "general";
+      const { error } = await supabase.from("hiring_needs").insert({
+        property_group_id: day.property_group_id, skill, source: "decision", reason: `Flagged from a coverage gap: ${d.title}`.slice(0, 500),
+      });
+      if (error && error.code !== "23505") throw new Error("Could not record the hiring need.");
+      return { hiringNeed: true, skill };
+    }
+    case "payroll_exceptions": {
+      if (answer.option !== "approve" || !d.home_entity_id) return { approved: false };
+      return approvePeriodNow(supabase, d.home_entity_id);
     }
     default:
       return {};

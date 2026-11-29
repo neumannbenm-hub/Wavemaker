@@ -13,7 +13,7 @@ export function ActionForm({
   testId,
 }: {
   action: (prev: FormState, formData: FormData) => Promise<FormState>;
-  children: React.ReactNode;
+  children?: React.ReactNode;
   submitLabel?: string;
   className?: string;
   testId?: string;
