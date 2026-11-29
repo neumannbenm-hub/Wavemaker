@@ -9,3 +9,4 @@ export * from "./scheduling";
 export * from "./quiet-hours";
 export * from "./workforce";
 export * from "./housekeeping";
+export * from "./quality";

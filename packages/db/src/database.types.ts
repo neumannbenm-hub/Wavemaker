@@ -372,11 +372,13 @@ export type Database = {
           archived_at: string | null;
           archived_by: string | null;
           created_at: string;
+          critical: boolean;
           id: string;
           is_sample: boolean;
           item_type: string;
           label: string;
           label_i18n: NonNullable<Json>;
+          on_fail: string;
           position: number;
           reference_path: string | null;
           requires_photo: boolean;
@@ -384,17 +386,20 @@ export type Database = {
           section_i18n: NonNullable<Json>;
           template_id: string;
           updated_at: string;
+          weight: number;
         };
         ComputedFields: never;
         Insert: {
           archived_at?: string | null;
           archived_by?: string | null;
           created_at?: string;
+          critical?: boolean;
           id?: string;
           is_sample?: boolean;
           item_type?: string;
           label: string;
           label_i18n?: NonNullable<Json>;
+          on_fail?: string;
           position: number;
           reference_path?: string | null;
           requires_photo?: boolean;
@@ -402,16 +407,19 @@ export type Database = {
           section_i18n?: NonNullable<Json>;
           template_id: string;
           updated_at?: string;
+          weight?: number;
         };
         Update: {
           archived_at?: string | null;
           archived_by?: string | null;
           created_at?: string;
+          critical?: boolean;
           id?: string;
           is_sample?: boolean;
           item_type?: string;
           label?: string;
           label_i18n?: NonNullable<Json>;
+          on_fail?: string;
           position?: number;
           reference_path?: string | null;
           requires_photo?: boolean;
@@ -419,6 +427,7 @@ export type Database = {
           section_i18n?: NonNullable<Json>;
           template_id?: string;
           updated_at?: string;
+          weight?: number;
         };
         Relationships: [
           {
@@ -1224,6 +1233,9 @@ export type Database = {
           archived_by: string | null;
           created_at: string;
           id: string;
+          inspect_arrivals: boolean;
+          inspection_pass_score: number;
+          inspection_rate: number;
           is_sample: boolean;
           languages: string[];
           measure: string;
@@ -1242,6 +1254,9 @@ export type Database = {
           archived_by?: string | null;
           created_at?: string;
           id?: string;
+          inspect_arrivals?: boolean;
+          inspection_pass_score?: number;
+          inspection_rate?: number;
           is_sample?: boolean;
           languages?: string[];
           measure?: string;
@@ -1259,6 +1274,9 @@ export type Database = {
           archived_by?: string | null;
           created_at?: string;
           id?: string;
+          inspect_arrivals?: boolean;
+          inspection_pass_score?: number;
+          inspection_rate?: number;
           is_sample?: boolean;
           languages?: string[];
           measure?: string;
@@ -1436,6 +1454,142 @@ export type Database = {
             columns: ["dry_run_id"];
             isOneToOne: false;
             referencedRelation: "import_runs";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      inspections: {
+        Row: {
+          archived_at: string | null;
+          archived_by: string | null;
+          attendant_id: string | null;
+          cleaned_job_id: string | null;
+          created_at: string;
+          critical_failed: boolean;
+          failed_items: NonNullable<Json>;
+          id: string;
+          inspected_at: string;
+          inspector_id: string | null;
+          is_sample: boolean;
+          job_id: string;
+          pass_score: number;
+          passed: boolean;
+          property_id: string;
+          reclean_job_id: string | null;
+          room_type: string | null;
+          score: number;
+          template_id: string | null;
+          template_version: number | null;
+          unit_id: string | null;
+          updated_at: string;
+          work_order_ids: string[];
+        };
+        ComputedFields: never;
+        Insert: {
+          archived_at?: string | null;
+          archived_by?: string | null;
+          attendant_id?: string | null;
+          cleaned_job_id?: string | null;
+          created_at?: string;
+          critical_failed?: boolean;
+          failed_items?: NonNullable<Json>;
+          id?: string;
+          inspected_at?: string;
+          inspector_id?: string | null;
+          is_sample?: boolean;
+          job_id: string;
+          pass_score: number;
+          passed: boolean;
+          property_id: string;
+          reclean_job_id?: string | null;
+          room_type?: string | null;
+          score: number;
+          template_id?: string | null;
+          template_version?: number | null;
+          unit_id?: string | null;
+          updated_at?: string;
+          work_order_ids?: string[];
+        };
+        Update: {
+          archived_at?: string | null;
+          archived_by?: string | null;
+          attendant_id?: string | null;
+          cleaned_job_id?: string | null;
+          created_at?: string;
+          critical_failed?: boolean;
+          failed_items?: NonNullable<Json>;
+          id?: string;
+          inspected_at?: string;
+          inspector_id?: string | null;
+          is_sample?: boolean;
+          job_id?: string;
+          pass_score?: number;
+          passed?: boolean;
+          property_id?: string;
+          reclean_job_id?: string | null;
+          room_type?: string | null;
+          score?: number;
+          template_id?: string | null;
+          template_version?: number | null;
+          unit_id?: string | null;
+          updated_at?: string;
+          work_order_ids?: string[];
+        };
+        Relationships: [
+          {
+            foreignKeyName: "inspections_attendant_id_fkey";
+            columns: ["attendant_id"];
+            isOneToOne: false;
+            referencedRelation: "people";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "inspections_cleaned_job_id_fkey";
+            columns: ["cleaned_job_id"];
+            isOneToOne: false;
+            referencedRelation: "jobs";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "inspections_inspector_id_fkey";
+            columns: ["inspector_id"];
+            isOneToOne: false;
+            referencedRelation: "people";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "inspections_job_id_fkey";
+            columns: ["job_id"];
+            isOneToOne: true;
+            referencedRelation: "jobs";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "inspections_property_id_fkey";
+            columns: ["property_id"];
+            isOneToOne: false;
+            referencedRelation: "properties";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "inspections_reclean_job_id_fkey";
+            columns: ["reclean_job_id"];
+            isOneToOne: false;
+            referencedRelation: "jobs";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "inspections_template_id_fkey";
+            columns: ["template_id"];
+            isOneToOne: false;
+            referencedRelation: "checklist_templates";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "inspections_unit_id_fkey";
+            columns: ["unit_id"];
+            isOneToOne: false;
+            referencedRelation: "units";
             referencedColumns: ["id"];
           },
         ];
@@ -1845,6 +1999,7 @@ export type Database = {
           item_id: string | null;
           kind: string;
           notes: string;
+          parent_job_id: string | null;
           pay_amount: number | null;
           priority_rank: number | null;
           property_id: string;
@@ -1879,6 +2034,7 @@ export type Database = {
           item_id?: string | null;
           kind: string;
           notes?: string;
+          parent_job_id?: string | null;
           pay_amount?: number | null;
           priority_rank?: number | null;
           property_id: string;
@@ -1912,6 +2068,7 @@ export type Database = {
           item_id?: string | null;
           kind?: string;
           notes?: string;
+          parent_job_id?: string | null;
           pay_amount?: number | null;
           priority_rank?: number | null;
           property_id?: string;
@@ -1951,6 +2108,13 @@ export type Database = {
             columns: ["item_id"];
             isOneToOne: false;
             referencedRelation: "items";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "jobs_parent_job_id_fkey";
+            columns: ["parent_job_id"];
+            isOneToOne: false;
+            referencedRelation: "jobs";
             referencedColumns: ["id"];
           },
           {
@@ -4123,6 +4287,7 @@ export type Database = {
         Returns: undefined;
       };
       my_access: { Args: Record<PropertyKey, never>; Returns: Json };
+      new_checklist_version: { Args: { p_template: string }; Returns: string };
       person_busy: {
         Args: { p_from: string; p_person: string; p_to: string };
         Returns: {
@@ -4244,6 +4409,7 @@ export type Database = {
       };
       sms_opt_out: { Args: Record<PropertyKey, never>; Returns: undefined };
       start_checklist: { Args: { p_job: string }; Returns: string };
+      take_inspection: { Args: { p_job: string }; Returns: undefined };
       update_my_contact: { Args: { p_phone: string }; Returns: undefined };
     };
     Enums: {

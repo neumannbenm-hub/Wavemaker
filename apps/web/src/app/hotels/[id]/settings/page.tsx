@@ -5,7 +5,7 @@ import { Card, Field, Input, LinkButton, PageHeader, Select } from "@/components
 import { requireManager } from "@/lib/access";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { DEFAULT_RULES, type HkEvent } from "@bg/core";
-import { saveHotelSettings, saveHotelStandard, saveTaskRule } from "../../actions";
+import { saveHotelSettings, saveHotelStandard, saveInspectionSettings, saveTaskRule } from "../../actions";
 import { PlanPreview } from "./plan-preview";
 
 const EVENTS: { event: HkEvent; label: string; help: string }[] = [
@@ -62,6 +62,22 @@ export default async function HotelSettingsPage({ params }: { params: Promise<{ 
             <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="stayover_skip_dnd" defaultChecked={hs?.stayover_skip_dnd ?? true} /> Skip stayover service when the room is on Do Not Disturb</label>
             <p className="text-xs text-muted">Languages: {(hs?.languages ?? ["en", "es"]).map((l) => LANG[l] ?? l).join(", ")}.</p>
           </ActionForm>
+        </Card>
+
+        <Card title="Inspections" description="How rooms are scored and which cleans are checked. Re-cleans are always inspected." testId="inspection-settings">
+          <ActionForm action={saveInspectionSettings} testId="inspection-settings-form">
+            <input type="hidden" name="property_id" value={id} />
+            <div className="grid grid-cols-2 gap-3">
+              <Field label="Pass mark (out of 100)" hint="A room passes at this score, unless a critical item fails.">
+                <Input name="inspection_pass_score" type="number" min={0} max={100} step={0.5} defaultValue={String(hs?.inspection_pass_score ?? 90)} />
+              </Field>
+              <Field label="Spot-check share (%)" hint="Share of finished cleans that get an inspection. 100 = every room.">
+                <Input name="inspection_rate" type="number" min={0} max={100} defaultValue={hs?.inspection_rate ?? 100} />
+              </Field>
+            </div>
+            <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="inspect_arrivals" defaultChecked={hs?.inspect_arrivals ?? true} /> Always inspect rooms with a guest arriving today</label>
+          </ActionForm>
+          <p className="mt-3 text-sm"><a className="font-semibold text-accent underline" href={`/hotels/${id}/quality`}>Quality scores →</a></p>
         </Card>
 
         <Card title="Preview and apply" description="See exactly which room tasks today's bookings produce before they're created.">

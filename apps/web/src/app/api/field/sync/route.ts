@@ -40,8 +40,8 @@ export async function POST(req: NextRequest) {
       else if (op.type === "pause") ({ error } = await supabase.rpc("hk_pause", { p_job: op.jobId, p_at: op.at }));
       else if (op.type === "finish") ({ error } = await supabase.rpc("hk_finish", { p_job: op.jobId, p_at: op.at }));
       else if (op.type === "check") {
-        const item = z.object({ runItemId: z.uuid(), checked: z.boolean() }).parse(p);
-        ({ error } = await supabase.rpc("set_checklist_item", { p_run_item: item.runItemId, p_checked: item.checked }));
+        const item = z.object({ runItemId: z.uuid(), checked: z.boolean(), value: z.enum(["pass", "fail"]).optional() }).parse(p);
+        ({ error } = await supabase.rpc("set_checklist_item", { p_run_item: item.runItemId, p_checked: item.checked, p_value: item.value }));
       } else if (op.type === "problem") {
         const pr = z.object({ title: z.string().trim().min(1).max(200), body: z.string().max(2000), urgent: z.boolean() }).parse(p);
         assertNoAccessCodes({ title: pr.title, body: pr.body });

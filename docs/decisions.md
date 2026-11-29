@@ -83,3 +83,8 @@ One line per decision. Newest at the bottom.
 - 2026-11-29 — Checklists are chosen per hotel, task type (checkout / stayover / inspection) and room type, most specific first; items carry Spanish wording and optional reference photos. Defaults ship in English and Spanish; each hotel makes and edits its own copy.
 - 2026-11-29 — Spanish covers the hotel staff screens and their checklists. Manager screens are English for now.
 - 2026-11-29 — Phone tests run on a Pixel 7 profile and an iPhone 14-sized screen (Chromium; Safari itself isn't available in this test setup — check on a real iPhone before go-live).
+- 2026-11-29 — 5d: inspections score 0–100 from weighted Pass/Fail items (default points: bathroom 3, bed 2, others 1). A room passes at the hotel's pass mark (default 90) unless a "critical" item fails (default: bathroom). Both are settings.
+- 2026-11-29 — A failed inspection sends the room back to dirty and makes one re-clean for the attendant who cleaned it, whose checklist is only the failed items; items marked "work order" open a work order on the room instead. Re-cleans are always inspected.
+- 2026-11-29 — Spot checks: each hotel sets the share of cleans inspected (default 100%); rooms with an arrival today are always inspected (setting, default on).
+- 2026-11-29 — Checklist versions: once a version is used it can't be edited (wording translations aside); "Start new version" copies it and retires the old one, and every result records the version it used.
+- 2026-11-29 — Inspection results are written only by the database when an inspection finishes; supervisors see them all, attendants and inspectors see their own. Quality roll-ups are computed by tested code in @bg/core.

@@ -238,6 +238,24 @@ Screen" gives them an icon and lets it open full screen.
    one room type), edit items in English and Spanish, mark photos as required, and add a reference
    photo ("how it should look"). **Lost & found** on the board matches items to the guest's stay.
 
+### Demo script (5d: inspections and quality)
+
+1. As the Owner: Hotels → Sample Hotel B → **Settings & rules → Inspections**. Set the pass mark
+   (default 90 out of 100) and the spot-check share (default 100% = every room). Rooms with a guest
+   arriving today and re-cleans are always inspected.
+2. **Room checklists**: inspection items have **points**, a **critical** box (failing it fails the room
+   whatever the score) and **if it fails**: re-clean, work order, or just note it. A checklist that has
+   been used is locked so past results stay exactly as inspected; press **Start new version** to change it.
+3. When an attendant finishes a room, it appears under **Quality → Waiting for inspection**. Press
+   **Take and inspect**; it opens on your phone screen. Press **Start**, mark each item **Pass** or **Fail**,
+   add the photo, **Finish inspection**.
+4. If it fails: the room goes back to dirty, the same attendant gets a **re-clean** listing exactly the
+   failed items (only those are on its checklist), and each "work order" item becomes a work order on
+   the room. The re-clean is inspected again when it's done. If it passes, the room is inspected.
+5. **Quality** shows the pass rate, average score and re-cleans for 7, 30 or 90 days, by attendant, by
+   inspector and by room type (weakest first), and recent failures. Open one to see every item, the
+   re-clean, the work orders and the audit trail of every change.
+
 ---
 
 ## Go-live checklist

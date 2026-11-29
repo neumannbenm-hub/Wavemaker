@@ -103,6 +103,14 @@
     "workedMinutes": "{minutes} min trabajados",
     "back": "Mis habitaciones",
     "doneMessage": "Habitación terminada. Aparece como limpia en el tablero.",
-    "language": "Idioma"
+    "language": "Idioma",
+    "type_reclean": "Repaso de limpieza",
+    "pass": "Bien",
+    "fail": "Mal",
+    "finishInspection": "Terminar inspección",
+    "inspectBlocked": "Marque cada punto Bien o Mal y añada cada foto requerida primero.",
+    "failCount": "{count, plural, one {# punto falla} other {# puntos fallan}}: la habitación vuelve a limpiarse.",
+    "inspectionDone": "Inspección terminada. La puntuación está en la página de calidad.",
+    "takeInspection": "Tomar esta inspección"
   }
 }

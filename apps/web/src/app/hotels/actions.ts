@@ -116,6 +116,25 @@ export async function saveHotelSettings(_p: FormState, f: FormData): Promise<For
   return { status: "ok", message: "Saved. Tasks follow the new settings on the next sync (or press Apply now)." };
 }
 
+/** Inspection rules: the pass mark, the spot-check share, and whether arrivals are always inspected. */
+export async function saveInspectionSettings(_p: FormState, f: FormData): Promise<FormState> {
+  await requireAccess();
+  const p = z.object({
+    property_id: z.uuid(),
+    inspection_pass_score: z.coerce.number().min(0).max(100),
+    inspection_rate: z.coerce.number().int().min(0).max(100),
+    inspect_arrivals: z.string().optional().transform((v) => v === "on"),
+  }).safeParse({ property_id: g(f, "property_id"), inspection_pass_score: g(f, "inspection_pass_score"), inspection_rate: g(f, "inspection_rate"),
+    inspect_arrivals: f.get("inspect_arrivals") ?? undefined });
+  if (!p.success) return { status: "error", message: "The pass mark and the spot-check share are 0–100." };
+  const supabase = await createSupabaseServerClient();
+  const { error } = await supabase.from("hotel_settings").upsert(p.data, { onConflict: "property_id" });
+  if (error) return { status: "error", message: "Only the Owner or this hotel's GM can change these settings." };
+  revalidatePath(`/hotels/${p.data.property_id}/settings`);
+  revalidatePath(`/hotels/${p.data.property_id}/quality`);
+  return { status: "ok", message: "Saved. New inspections use these rules." };
+}
+
 export async function saveTaskRule(_p: FormState, f: FormData): Promise<FormState> {
   await requireAccess();
   const p = z.object({
