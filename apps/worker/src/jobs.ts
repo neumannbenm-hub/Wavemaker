@@ -6,6 +6,7 @@ import { runNotionImport } from "./notion-import";
 import { deliverAlert, providersFromEnv, sendSmsConfirmation, sweepNotifications } from "./notify";
 import { connectionsToSync, syncConnection, type SyncOutcome } from "./sync";
 import { sweepWorkforce } from "./workforce";
+import { sweepOpsReminders } from "./ops-reminders";
 
 export { QUEUES };
 
@@ -84,6 +85,11 @@ export async function registerJobs(boss: PgBoss, log: Logger) {
   await boss.createQueue(QUEUES.workforceSweep, { retryLimit: 1, policy: "singleton" });
   await boss.work(QUEUES.workforceSweep, async () => sweepWorkforce(sql, log, alert));
   await boss.schedule(QUEUES.workforceSweep, "7 * * * *");
+
+  // Vendor document expiry and claim deadline reminders (daily, 8:13 AM Eastern ≈ 13:13 UTC).
+  await boss.createQueue(QUEUES.opsReminders, { retryLimit: 1 });
+  await boss.work(QUEUES.opsReminders, async () => sweepOpsReminders(sql, log, alert));
+  await boss.schedule(QUEUES.opsReminders, "13 13 * * *");
 }
 
 /** After each sync: tell people whose jobs moved (today/tomorrow), and the Owner about failures. */

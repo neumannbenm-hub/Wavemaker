@@ -9,6 +9,7 @@ export const QUEUES = {
   notifySweep: "notify.sweep",
   smsConfirm: "sms.confirm",
   workforceSweep: "workforce.sweep",
+  opsReminders: "ops.reminders",
 } as const;
 
 export type QueueName = (typeof QUEUES)[keyof typeof QUEUES];
@@ -20,7 +21,8 @@ export interface NotionImportJob {
 }
 
 export type AlertType =
-  | "job_assigned" | "job_changed" | "urgent_problem" | "decision_new" | "decision_reminder" | "decision_escalation" | "integration_failure";
+  | "job_assigned" | "job_changed" | "urgent_problem" | "decision_new" | "decision_reminder" | "decision_escalation" | "integration_failure"
+  | "vendor_document_expiring" | "claim_deadline";
 
 /**
  * One alert to one person. The worker picks channels from their preferences,

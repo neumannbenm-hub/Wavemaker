@@ -11,7 +11,11 @@
     "people": "People",
     "me": "Me",
     "myDay": "My day",
-    "workforce": "Workforce"
+    "workforce": "Workforce",
+    "tickets": "Tickets",
+    "supplies": "Supplies",
+    "claims": "Claims",
+    "vendors": "Vendors"
   },
   "login": {
     "title": "Sign in",

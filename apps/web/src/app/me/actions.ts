@@ -40,7 +40,7 @@ export async function stopSms() {
   revalidatePath("/me");
 }
 
-const ALERT_TYPES = ["job_assigned", "job_changed", "urgent_problem", "decision_new", "decision_reminder", "decision_escalation", "integration_failure"] as const;
+const ALERT_TYPES = ["job_assigned", "job_changed", "urgent_problem", "decision_new", "decision_reminder", "decision_escalation", "integration_failure", "vendor_document_expiring", "claim_deadline"] as const;
 
 export async function savePreferences(_prev: FormState, formData: FormData): Promise<FormState> {
   const access = await requireAccess();

@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { AppShell } from "@/components/app-shell";
+import { PropertyTabs } from "@/components/property-tabs";
 import { ActionForm } from "@/components/action-form";
 import { Badge, Button, Card, DataList, Input, Notice, PageHeader, Select, Textarea } from "@/components/ui";
 import { requireAccess } from "@/lib/access";
@@ -63,6 +64,7 @@ export default async function PropertyPage({ params, searchParams }: {
         </div>
         {created ? <div className="mt-3"><Notice>Property created. Fill in the sections below and add its access codes.</Notice></div> : null}
       </PageHeader>
+      <PropertyTabs id={property.id} manager={isManager} />
 
       {missing.length > 0 ? (
         <Card tone="warn" title={`Missing information (${missing.length})`} description="Fill these in so staff have what they need on site." className="mb-5">

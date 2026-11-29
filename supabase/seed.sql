@@ -148,3 +148,29 @@ insert into public.jobs (kind, title, property_id, window_start, window_end, est
   ('other', 'Sample: haul away old grill (done)', 'd0000000-0000-4000-8000-000000000002',
    (current_date - 1) + time '09:00', (current_date - 1) + time '12:00', 60, 'b0000000-0000-4000-8000-000000000006', 'completed',
    null, null, 'manual', true);
+
+-- Tickets, supplies, claims, vendors: FAKE sample rows.
+insert into public.vendors (id, name, services, contact_name, email, phone, notes, preferred, is_sample) values
+  ('f1000000-0000-4000-8000-000000000001', 'Sample Plumbing Co', array['plumbing'], 'Pat Sample', 'pat@plumbing.sample.test', '(555) 010-0201', 'Fake vendor for demos.', true, true),
+  ('f1000000-0000-4000-8000-000000000002', 'Sample Lawn & Snow', array['landscaping', 'snow removal'], 'Lee Sample', 'lee@lawn.sample.test', '(555) 010-0202', 'Fake vendor for demos.', false, true);
+insert into public.vendor_documents (vendor_id, kind, title, expires_on, is_sample) values
+  ('f1000000-0000-4000-8000-000000000001', 'insurance', 'General liability certificate (sample)', current_date + 20, true),
+  ('f1000000-0000-4000-8000-000000000002', 'w9', 'W-9 (sample)', null, true);
+
+insert into public.items (type, title, body, priority, property_id, category_id, vendor_id, status, source, is_sample) values
+  ('ticket', 'Sample: kitchen faucet drips', 'Slow drip from the kitchen faucet, worse when hot.', 'normal', 'd0000000-0000-4000-8000-000000000001',
+    (select id from public.work_categories where slug = 'maintenance'), 'f1000000-0000-4000-8000-000000000001', 'open', 'manual', true),
+  ('ticket', 'Sample: porch step loose', 'Second porch step moves when stepped on.', 'high', 'd0000000-0000-4000-8000-000000000002',
+    (select id from public.work_categories where slug = 'maintenance'), null, 'open', 'manual', true);
+
+insert into public.supply_items (property_id, name, unit, par_level, reorder_at, on_hand, storage_spot, source, is_sample) values
+  ('d0000000-0000-4000-8000-000000000001', 'Toilet paper', 'rolls', 24, 8, 20, 'Hall closet', 'Warehouse club', true),
+  ('d0000000-0000-4000-8000-000000000001', 'Paper towels', 'rolls', 12, 4, 10, 'Hall closet', 'Warehouse club', true),
+  ('d0000000-0000-4000-8000-000000000001', 'Dish soap', 'bottles', 4, 1, 3, 'Under kitchen sink', null, true),
+  ('d0000000-0000-4000-8000-000000000001', 'Coffee pods', 'pods', 48, 12, 40, 'Kitchen drawer', null, true),
+  ('d0000000-0000-4000-8000-000000000002', 'Toilet paper', 'rolls', 18, 6, 15, 'Garage shelf', null, true),
+  ('d0000000-0000-4000-8000-000000000002', 'Trash bags', 'bags', 30, 10, 25, 'Garage shelf', null, true);
+
+insert into public.claims (property_id, platform, title, description, amount, incident_date, checkout_date, deadline_on, status, is_sample) values
+  ('d0000000-0000-4000-8000-000000000001', 'airbnb', 'Sample: stained sofa cushion', 'Red wine stain on the living room sofa cushion found at turnover.',
+    180.00, current_date - 2, current_date - 2, current_date + 12, 'draft', true);

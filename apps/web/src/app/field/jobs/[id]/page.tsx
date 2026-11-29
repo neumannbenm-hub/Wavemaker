@@ -88,6 +88,9 @@ export default async function FieldJobPage({ params }: { params: Promise<{ id: s
           </Card>
         ))}
 
+        <Card title="Supplies" description="Running low on something? Record what's left; a low count puts it on this property's order.">
+          <a href={`/properties/${job.property_id}/supplies`} className="inline-flex min-h-10 items-center rounded-brand border border-line bg-card px-4 text-sm font-semibold text-accent">Count supplies</a>
+        </Card>
         <Card title="Report a problem">
           <ActionForm action={reportProblem} submitLabel="Send report" testId="problem-form">
             <input type="hidden" name="job_id" value={job.id} />

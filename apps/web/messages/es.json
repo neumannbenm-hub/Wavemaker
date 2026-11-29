@@ -11,7 +11,11 @@
     "people": "Personas",
     "me": "Yo",
     "myDay": "Mi día",
-    "workforce": "Personal"
+    "workforce": "Personal",
+    "tickets": "Incidencias",
+    "supplies": "Suministros",
+    "claims": "Reclamaciones",
+    "vendors": "Proveedores"
   },
   "login": {
     "title": "Iniciar sesión",

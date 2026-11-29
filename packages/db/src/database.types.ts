@@ -469,6 +469,189 @@ export type Database = {
           },
         ];
       };
+      claim_evidence: {
+        Row: {
+          added_by: string | null;
+          archived_at: string | null;
+          archived_by: string | null;
+          attachment_id: string | null;
+          claim_id: string;
+          created_at: string;
+          id: string;
+          is_sample: boolean;
+          kind: string;
+          note: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          added_by?: string | null;
+          archived_at?: string | null;
+          archived_by?: string | null;
+          attachment_id?: string | null;
+          claim_id: string;
+          created_at?: string;
+          id?: string;
+          is_sample?: boolean;
+          kind?: string;
+          note?: string;
+          updated_at?: string;
+        };
+        Update: {
+          added_by?: string | null;
+          archived_at?: string | null;
+          archived_by?: string | null;
+          attachment_id?: string | null;
+          claim_id?: string;
+          created_at?: string;
+          id?: string;
+          is_sample?: boolean;
+          kind?: string;
+          note?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "claim_evidence_attachment_id_fkey";
+            columns: ["attachment_id"];
+            isOneToOne: false;
+            referencedRelation: "attachments";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "claim_evidence_claim_id_fkey";
+            columns: ["claim_id"];
+            isOneToOne: false;
+            referencedRelation: "claims";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      claims: {
+        Row: {
+          amount: number;
+          approved_at: string | null;
+          approved_by: string | null;
+          archived_at: string | null;
+          archived_by: string | null;
+          checkout_date: string | null;
+          created_at: string;
+          created_by: string | null;
+          deadline_on: string | null;
+          description: string;
+          external_ref: string | null;
+          filed_at: string | null;
+          filed_by: string | null;
+          id: string;
+          incident_date: string | null;
+          is_sample: boolean;
+          job_id: string | null;
+          outcome_amount: number | null;
+          platform: string;
+          property_id: string;
+          reservation_id: string | null;
+          status: string;
+          title: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          amount?: number;
+          approved_at?: string | null;
+          approved_by?: string | null;
+          archived_at?: string | null;
+          archived_by?: string | null;
+          checkout_date?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          deadline_on?: string | null;
+          description?: string;
+          external_ref?: string | null;
+          filed_at?: string | null;
+          filed_by?: string | null;
+          id?: string;
+          incident_date?: string | null;
+          is_sample?: boolean;
+          job_id?: string | null;
+          outcome_amount?: number | null;
+          platform: string;
+          property_id: string;
+          reservation_id?: string | null;
+          status?: string;
+          title: string;
+          updated_at?: string;
+        };
+        Update: {
+          amount?: number;
+          approved_at?: string | null;
+          approved_by?: string | null;
+          archived_at?: string | null;
+          archived_by?: string | null;
+          checkout_date?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          deadline_on?: string | null;
+          description?: string;
+          external_ref?: string | null;
+          filed_at?: string | null;
+          filed_by?: string | null;
+          id?: string;
+          incident_date?: string | null;
+          is_sample?: boolean;
+          job_id?: string | null;
+          outcome_amount?: number | null;
+          platform?: string;
+          property_id?: string;
+          reservation_id?: string | null;
+          status?: string;
+          title?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "claims_approved_by_fkey";
+            columns: ["approved_by"];
+            isOneToOne: false;
+            referencedRelation: "people";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "claims_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "people";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "claims_filed_by_fkey";
+            columns: ["filed_by"];
+            isOneToOne: false;
+            referencedRelation: "people";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "claims_job_id_fkey";
+            columns: ["job_id"];
+            isOneToOne: false;
+            referencedRelation: "jobs";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "claims_property_id_fkey";
+            columns: ["property_id"];
+            isOneToOne: false;
+            referencedRelation: "properties";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "claims_reservation_id_fkey";
+            columns: ["reservation_id"];
+            isOneToOne: false;
+            referencedRelation: "reservations";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       coverage_days: {
         Row: {
           archived_at: string | null;
@@ -1282,69 +1465,98 @@ export type Database = {
           archived_at: string | null;
           archived_by: string | null;
           body: string;
+          category_id: string | null;
+          cost: number | null;
           created_at: string;
           created_by: string | null;
           due_at: string | null;
           id: string;
           is_sample: boolean;
+          job_id: string | null;
           owner_person_id: string | null;
           parent_id: string | null;
           priority: string;
           property_id: string | null;
+          resolved_at: string | null;
           source: string;
           status: string;
           title: string;
           type: string;
           unit_id: string | null;
           updated_at: string;
+          vendor_id: string | null;
         };
         ComputedFields: never;
         Insert: {
           archived_at?: string | null;
           archived_by?: string | null;
           body?: string;
+          category_id?: string | null;
+          cost?: number | null;
           created_at?: string;
           created_by?: string | null;
           due_at?: string | null;
           id?: string;
           is_sample?: boolean;
+          job_id?: string | null;
           owner_person_id?: string | null;
           parent_id?: string | null;
           priority?: string;
           property_id?: string | null;
+          resolved_at?: string | null;
           source?: string;
           status?: string;
           title: string;
           type: string;
           unit_id?: string | null;
           updated_at?: string;
+          vendor_id?: string | null;
         };
         Update: {
           archived_at?: string | null;
           archived_by?: string | null;
           body?: string;
+          category_id?: string | null;
+          cost?: number | null;
           created_at?: string;
           created_by?: string | null;
           due_at?: string | null;
           id?: string;
           is_sample?: boolean;
+          job_id?: string | null;
           owner_person_id?: string | null;
           parent_id?: string | null;
           priority?: string;
           property_id?: string | null;
+          resolved_at?: string | null;
           source?: string;
           status?: string;
           title?: string;
           type?: string;
           unit_id?: string | null;
           updated_at?: string;
+          vendor_id?: string | null;
         };
         Relationships: [
+          {
+            foreignKeyName: "items_category_id_fkey";
+            columns: ["category_id"];
+            isOneToOne: false;
+            referencedRelation: "work_categories";
+            referencedColumns: ["id"];
+          },
           {
             foreignKeyName: "items_created_by_fkey";
             columns: ["created_by"];
             isOneToOne: false;
             referencedRelation: "people";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "items_job_id_fkey";
+            columns: ["job_id"];
+            isOneToOne: false;
+            referencedRelation: "jobs";
             referencedColumns: ["id"];
           },
           {
@@ -1373,6 +1585,13 @@ export type Database = {
             columns: ["unit_id"];
             isOneToOne: false;
             referencedRelation: "units";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "items_vendor_id_fkey";
+            columns: ["vendor_id"];
+            isOneToOne: false;
+            referencedRelation: "vendors";
             referencedColumns: ["id"];
           },
         ];
@@ -2655,6 +2874,201 @@ export type Database = {
           },
         ];
       };
+      supply_items: {
+        Row: {
+          archived_at: string | null;
+          archived_by: string | null;
+          counted_at: string | null;
+          counted_by: string | null;
+          created_at: string;
+          id: string;
+          is_sample: boolean;
+          name: string;
+          on_hand: number;
+          par_level: number;
+          property_id: string;
+          reorder_at: number;
+          source: string | null;
+          storage_spot: string | null;
+          unit: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          archived_at?: string | null;
+          archived_by?: string | null;
+          counted_at?: string | null;
+          counted_by?: string | null;
+          created_at?: string;
+          id?: string;
+          is_sample?: boolean;
+          name: string;
+          on_hand?: number;
+          par_level: number;
+          property_id: string;
+          reorder_at: number;
+          source?: string | null;
+          storage_spot?: string | null;
+          unit?: string;
+          updated_at?: string;
+        };
+        Update: {
+          archived_at?: string | null;
+          archived_by?: string | null;
+          counted_at?: string | null;
+          counted_by?: string | null;
+          created_at?: string;
+          id?: string;
+          is_sample?: boolean;
+          name?: string;
+          on_hand?: number;
+          par_level?: number;
+          property_id?: string;
+          reorder_at?: number;
+          source?: string | null;
+          storage_spot?: string | null;
+          unit?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "supply_items_counted_by_fkey";
+            columns: ["counted_by"];
+            isOneToOne: false;
+            referencedRelation: "people";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "supply_items_property_id_fkey";
+            columns: ["property_id"];
+            isOneToOne: false;
+            referencedRelation: "properties";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      supply_order_lines: {
+        Row: {
+          archived_at: string | null;
+          archived_by: string | null;
+          created_at: string;
+          id: string;
+          is_sample: boolean;
+          name: string;
+          order_id: string;
+          quantity: number;
+          supply_item_id: string;
+          unit: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          archived_at?: string | null;
+          archived_by?: string | null;
+          created_at?: string;
+          id?: string;
+          is_sample?: boolean;
+          name: string;
+          order_id: string;
+          quantity: number;
+          supply_item_id: string;
+          unit: string;
+          updated_at?: string;
+        };
+        Update: {
+          archived_at?: string | null;
+          archived_by?: string | null;
+          created_at?: string;
+          id?: string;
+          is_sample?: boolean;
+          name?: string;
+          order_id?: string;
+          quantity?: number;
+          supply_item_id?: string;
+          unit?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "supply_order_lines_order_id_fkey";
+            columns: ["order_id"];
+            isOneToOne: false;
+            referencedRelation: "supply_orders";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "supply_order_lines_supply_item_id_fkey";
+            columns: ["supply_item_id"];
+            isOneToOne: false;
+            referencedRelation: "supply_items";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      supply_orders: {
+        Row: {
+          approved_at: string | null;
+          approved_by: string | null;
+          archived_at: string | null;
+          archived_by: string | null;
+          created_at: string;
+          id: string;
+          is_sample: boolean;
+          notes: string;
+          ordered_at: string | null;
+          property_id: string;
+          received_at: string | null;
+          status: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          approved_at?: string | null;
+          approved_by?: string | null;
+          archived_at?: string | null;
+          archived_by?: string | null;
+          created_at?: string;
+          id?: string;
+          is_sample?: boolean;
+          notes?: string;
+          ordered_at?: string | null;
+          property_id: string;
+          received_at?: string | null;
+          status?: string;
+          updated_at?: string;
+        };
+        Update: {
+          approved_at?: string | null;
+          approved_by?: string | null;
+          archived_at?: string | null;
+          archived_by?: string | null;
+          created_at?: string;
+          id?: string;
+          is_sample?: boolean;
+          notes?: string;
+          ordered_at?: string | null;
+          property_id?: string;
+          received_at?: string | null;
+          status?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "supply_orders_approved_by_fkey";
+            columns: ["approved_by"];
+            isOneToOne: false;
+            referencedRelation: "people";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "supply_orders_property_id_fkey";
+            columns: ["property_id"];
+            isOneToOne: false;
+            referencedRelation: "properties";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       sync_conflicts: {
         Row: {
           created_at: string;
@@ -2877,6 +3291,124 @@ export type Database = {
           },
         ];
       };
+      vendor_documents: {
+        Row: {
+          archived_at: string | null;
+          archived_by: string | null;
+          content_type: string | null;
+          created_at: string;
+          expires_on: string | null;
+          file_path: string | null;
+          id: string;
+          is_sample: boolean;
+          kind: string;
+          reminded_at: string | null;
+          title: string;
+          updated_at: string;
+          uploaded_by: string | null;
+          vendor_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          archived_at?: string | null;
+          archived_by?: string | null;
+          content_type?: string | null;
+          created_at?: string;
+          expires_on?: string | null;
+          file_path?: string | null;
+          id?: string;
+          is_sample?: boolean;
+          kind: string;
+          reminded_at?: string | null;
+          title: string;
+          updated_at?: string;
+          uploaded_by?: string | null;
+          vendor_id: string;
+        };
+        Update: {
+          archived_at?: string | null;
+          archived_by?: string | null;
+          content_type?: string | null;
+          created_at?: string;
+          expires_on?: string | null;
+          file_path?: string | null;
+          id?: string;
+          is_sample?: boolean;
+          kind?: string;
+          reminded_at?: string | null;
+          title?: string;
+          updated_at?: string;
+          uploaded_by?: string | null;
+          vendor_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "vendor_documents_vendor_id_fkey";
+            columns: ["vendor_id"];
+            isOneToOne: false;
+            referencedRelation: "vendors";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      vendors: {
+        Row: {
+          active: boolean;
+          archived_at: string | null;
+          archived_by: string | null;
+          contact_name: string | null;
+          created_at: string;
+          email: string | null;
+          id: string;
+          is_sample: boolean;
+          name: string;
+          notes: string;
+          phone: string | null;
+          preferred: boolean;
+          service_area: string | null;
+          services: string[];
+          updated_at: string;
+          website: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          active?: boolean;
+          archived_at?: string | null;
+          archived_by?: string | null;
+          contact_name?: string | null;
+          created_at?: string;
+          email?: string | null;
+          id?: string;
+          is_sample?: boolean;
+          name: string;
+          notes?: string;
+          phone?: string | null;
+          preferred?: boolean;
+          service_area?: string | null;
+          services?: string[];
+          updated_at?: string;
+          website?: string | null;
+        };
+        Update: {
+          active?: boolean;
+          archived_at?: string | null;
+          archived_by?: string | null;
+          contact_name?: string | null;
+          created_at?: string;
+          email?: string | null;
+          id?: string;
+          is_sample?: boolean;
+          name?: string;
+          notes?: string;
+          phone?: string | null;
+          preferred?: boolean;
+          service_area?: string | null;
+          services?: string[];
+          updated_at?: string;
+          website?: string | null;
+        };
+        Relationships: [];
+      };
       work_categories: {
         Row: {
           archived_at: string | null;
@@ -2970,6 +3502,7 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      approve_claim: { Args: { p_claim: string }; Returns: undefined };
       approve_pay_period: {
         Args: { p_lines: Json; p_period: string };
         Returns: undefined;
@@ -2981,6 +3514,10 @@ export type Database = {
       };
       complete_job: { Args: { p_job: string }; Returns: undefined };
       confirm_sms_opt_in: { Args: { p_code: string }; Returns: boolean };
+      count_supply: {
+        Args: { p_item: string; p_on_hand: number };
+        Returns: string;
+      };
       job_accept: { Args: { p_job: string }; Returns: undefined };
       job_check_in: { Args: { p_job: string }; Returns: undefined };
       job_check_out: { Args: { p_job: string }; Returns: undefined };
@@ -3013,6 +3550,7 @@ export type Database = {
         Args: { p_decision: string; p_ok: boolean; p_result: Json };
         Returns: undefined;
       };
+      refresh_supply_order: { Args: { p_property: string }; Returns: string };
       report_problem: {
         Args: {
           p_body: string;
@@ -3071,8 +3609,21 @@ export type Database = {
         };
         Returns: undefined;
       };
+      set_claim_outcome: {
+        Args: {
+          p_claim: string;
+          p_external_ref?: string;
+          p_outcome_amount?: number;
+          p_status: string;
+        };
+        Returns: undefined;
+      };
       set_my_language: { Args: { p_language: string }; Returns: undefined };
       set_sms_phone: { Args: { p_phone: string }; Returns: undefined };
+      set_supply_order_status: {
+        Args: { p_order: string; p_status: string };
+        Returns: undefined;
+      };
       sms_opt_out: { Args: Record<PropertyKey, never>; Returns: undefined };
       start_checklist: { Args: { p_job: string }; Returns: string };
       update_my_contact: { Args: { p_phone: string }; Returns: undefined };

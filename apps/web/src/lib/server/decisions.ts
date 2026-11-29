@@ -70,6 +70,9 @@ export function homePath(type: string, id: string | null, decisionId?: string): 
     case "integration": return `/settings/integrations${anchor}`;
     case "coverage_day": return `/workforce/gap/${id}${anchor}`;
     case "pay_period": return `/workforce/payroll/${id}${anchor}`;
+    case "property_supplies": return `/properties/${id}/supplies${anchor}`;
+    case "item": return `/tickets/${id}${anchor}`;
+    case "claim": return `/claims/${id}${anchor}`;
     default: return `/decisions/${decisionId ?? id}`;
   }
 }
@@ -134,6 +137,20 @@ async function execute(
       });
       if (error && error.code !== "23505") throw new Error("Could not record the hiring need.");
       return { hiringNeed: true, skill };
+    }
+    case "supply_order": {
+      if (answer.option !== "approve") return { approved: false };
+      const orderId = ((d.linked as { type: string; id: string }[]) ?? []).find((l) => l.type === "supply_order")?.id;
+      if (!orderId) throw new Error("No order on this decision.");
+      const { error } = await supabase.rpc("set_supply_order_status", { p_order: orderId, p_status: "approved" });
+      if (error) throw new Error(error.message);
+      return { approved: true, orderId };
+    }
+    case "claim_approval": {
+      if (answer.option !== "approve" || !d.home_entity_id) return { approved: false };
+      const { error } = await supabase.rpc("approve_claim", { p_claim: d.home_entity_id });
+      if (error) throw new Error(error.message);
+      return { approved: true };
     }
     case "payroll_exceptions": {
       if (answer.option !== "approve" || !d.home_entity_id) return { approved: false };

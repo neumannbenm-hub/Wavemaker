@@ -12,6 +12,8 @@ const TYPES: [string, string][] = [
   ["decision_reminder", "Decision reminders"],
   ["decision_escalation", "Overdue decisions"],
   ["integration_failure", "A connection stopped working"],
+  ["vendor_document_expiring", "A vendor document is about to expire"],
+  ["claim_deadline", "A damage claim deadline is near"],
 ];
 
 export async function NotificationSettings() {
