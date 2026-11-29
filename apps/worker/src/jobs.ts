@@ -7,6 +7,7 @@ import { deliverAlert, providersFromEnv, sendSmsConfirmation, sweepNotifications
 import { connectionsToSync, syncConnection, type SyncOutcome } from "./sync";
 import { sweepWorkforce } from "./workforce";
 import { sweepOpsReminders } from "./ops-reminders";
+import { runPmsWrite } from "./pms-write";
 
 export { QUEUES };
 
@@ -90,6 +91,13 @@ export async function registerJobs(boss: PgBoss, log: Logger) {
   await boss.createQueue(QUEUES.opsReminders, { retryLimit: 1 });
   await boss.work(QUEUES.opsReminders, async () => sweepOpsReminders(sql, log, alert));
   await boss.schedule(QUEUES.opsReminders, "13 13 * * *");
+
+  // Approved hotel room-status writes (only with the write switch on; never OwnerRez).
+  await boss.createQueue(QUEUES.pmsWrite, { retryLimit: 0 });
+  await boss.work<{ writeId: string }>(QUEUES.pmsWrite, async ([job]) => {
+    if (!job) return;
+    return runPmsWrite(sql, log, job.data.writeId);
+  });
 }
 
 /** After each sync: tell people whose jobs moved (today/tomorrow), and the Owner about failures. */

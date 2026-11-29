@@ -4,7 +4,7 @@ The logged-in web app that runs Book and Gather's scheduling, workforce
 planning, hotel operations and AI agents, for the short-term rentals
 (OwnerRez) and the three hotels (Cloudbeds, Mews), on one shared core.
 
-**Status: tickets, supplies, claims and vendors, on top of workforce planning (Phase 3) and Phase 1 (properties, scheduling, decisions, field app).** Every
+**Status: hotel room board (5a, pilot: The Warren), tickets, supplies, claims and vendors, on top of workforce planning (Phase 3) and Phase 1 (properties, scheduling, decisions, field app).** Every
 rental has an information page (imported once from Notion, then edited
 here), access codes are encrypted and revealed only to the right people on
 the right days, turnovers are generated from bookings, managers assign work
@@ -179,6 +179,25 @@ Run `pnpm db:reset`, start the website and the worker, and sign in as the Owner.
 4. **Vendors → Sample Plumbing Co**: documents with expiry dates (the sample insurance expires in
    20 days, so the daily reminder emails the Owner) and the vendor's ticket history and cost.
 
+### Demo script (5a: room board, pilot hotel)
+
+*Sample Hotel B* (on Mews, fake data) stands in for The Warren until the live connection.
+Run `pnpm db:reset`, start the website and the worker.
+
+1. As the Owner: **Settings → Integrations → Mews → Sync now**, then **Hotels → Sample Hotel B**.
+   The board shows each room by floor: status, Do Not Disturb, vacant/arriving/due out/stayover with
+   times, open work orders, and what the booking system says when it differs. Arrivals that aren't
+   ready yet are listed at the top.
+2. Open the same board in a second window as the room attendant (`attendant1@sample.test`, on a
+   phone or a narrow window). Open room 104 → **Start cleaning** → **Mark clean**. The Owner's board
+   changes within a second, without reloading. Attendants can't mark rooms inspected or out of order.
+3. As the Owner, open room 203 → **Take out of order** with a reason: the room goes grey and a work
+   order opens (it's on **Tickets** too).
+4. Write-back to Mews is **off**: nothing is sent. Turn it on under **Settings → Integrations → Mews**
+   (Owner only), mark a room inspected, and an approval appears on the board; only after **Send to
+   booking system** is the write made (stub mode: recorded, nothing real) and logged.
+5. **Rooms & floors** sets up each hotel's floors/zones, rooms, room types and booking-system room IDs.
+
 ---
 
 ## Go-live checklist
@@ -246,8 +265,8 @@ themselves on their **Me** page.
 | Check | Command | Proves |
 |---|---|---|
 | Unit tests | `pnpm test` | Labor forecast, coverage, pay rates and payroll against a hand-checked sample; code detection and redaction; OwnerRez read-only in stub, API, MCP and browser modes (same contract tests); Notion parsing; turnover windows and time zones; conflict checks; quiet hours; retries and rate limits; Twilio signatures |
-| Database tests | `pnpm test:db` | RLS on every table, who sees what, no deletes, codes only in the encrypted store, reveal rules and logging, idempotent sync, decision routing, pay and payroll visible to the Owner only, payroll frozen on approval, one property per supply order, no claim filed without approval |
-| End-to-end | `pnpm test:e2e` | Sign-in and MFA, Notion import, Add property and codes, drag-and-drop conflicts answered on the job, text opt-in and STOP, reminders and escalation, a cleaner finishing a job on a phone (incl. offline photo), a coverage gap answered on the schedule, labor cost and payroll CSV export, tickets to jobs, supply orders approved on the property's page, claims approved before filing, vendor expiry reminders |
+| Database tests | `pnpm test:db` | RLS on every table, who sees what, no deletes, codes only in the encrypted store, reveal rules and logging, idempotent sync, decision routing, pay and payroll visible to the Owner only, payroll frozen on approval, one property per supply order, no claim filed without approval, room status rules, PMS write-back only with the switch and an approval |
+| End-to-end | `pnpm test:e2e` | Sign-in and MFA, Notion import, Add property and codes, drag-and-drop conflicts answered on the job, text opt-in and STOP, reminders and escalation, a cleaner finishing a job on a phone (incl. offline photo), a coverage gap answered on the schedule, labor cost and payroll CSV export, tickets to jobs, supply orders approved on the property's page, claims approved before filing, vendor expiry reminders, a live room board for two people, Mews write-back gated |
 | OwnerRez guard | `pnpm check:guards` | No code can send a non-GET request to OwnerRez or register a webhook there |
 | Secret scan | gitleaks (CI and pre-commit) | No keys committed, anywhere in history |
 | Bundle check | `node scripts/check-client-bundle.mjs` | No secret reaches the browser |

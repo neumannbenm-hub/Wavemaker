@@ -16,7 +16,8 @@ from (values
   ('a0000000-0000-4000-8000-000000000004'::uuid, 'cleaner1@sample.test'),
   ('a0000000-0000-4000-8000-000000000005'::uuid, 'maintenance1@sample.test'),
   ('a0000000-0000-4000-8000-000000000006'::uuid, 'contractor1@sample.test'),
-  ('a0000000-0000-4000-8000-000000000007'::uuid, 'frontdesk1@sample.test')
+  ('a0000000-0000-4000-8000-000000000007'::uuid, 'frontdesk1@sample.test'),
+  ('a0000000-0000-4000-8000-000000000008'::uuid, 'attendant1@sample.test')
 ) as u(id, email);
 
 insert into auth.identities (id, user_id, provider_id, identity_data, provider, last_sign_in_at, created_at, updated_at)
@@ -174,3 +175,19 @@ insert into public.supply_items (property_id, name, unit, par_level, reorder_at,
 insert into public.claims (property_id, platform, title, description, amount, incident_date, checkout_date, deadline_on, status, is_sample) values
   ('d0000000-0000-4000-8000-000000000001', 'airbnb', 'Sample: stained sofa cushion', 'Red wine stain on the living room sofa cushion found at turnover.',
     180.00, current_date - 2, current_date - 2, current_date + 12, 'draft', true);
+
+-- Phase 5a: the pilot hotel (Sample Hotel B stands in for The Warren, on Mews). FAKE rooms and staff.
+insert into public.people (id, user_id, full_name, email, employment_type, skills, is_sample) values
+  ('b0000000-0000-4000-8000-000000000008', 'a0000000-0000-4000-8000-000000000008', 'Test Room Attendant 1', 'attendant1@sample.test', 'employee', array['cleaning'], true);
+insert into public.memberships (person_id, role, all_properties, property_id, property_group_id, is_sample) values
+  ('b0000000-0000-4000-8000-000000000008', 'hotel_staff', false, null, 'c0000000-0000-4000-8000-000000000003', true);
+insert into public.availability_rules (person_id, weekday, start_time, end_time, is_sample)
+select 'b0000000-0000-4000-8000-000000000008', d, '08:00', '16:00', true from generate_series(1, 5) d;
+insert into public.user_preferences (person_id, is_sample)
+select 'b0000000-0000-4000-8000-000000000008', true where not exists (select 1 from public.user_preferences where person_id = 'b0000000-0000-4000-8000-000000000008');
+insert into public.hotel_zones (property_id, name, kind, sort, is_sample) values
+  ('d0000000-0000-4000-8000-000000000005', 'Floor 1', 'floor', 10, true),
+  ('d0000000-0000-4000-8000-000000000005', 'Floor 2', 'floor', 20, true);
+update public.units u set zone_id = z.id, sort = u.name::int, hk_status = case when u.name in ('101', '203') then 'clean' when u.name = '102' then 'inspected' else 'dirty' end
+from public.hotel_zones z
+where u.property_id = 'd0000000-0000-4000-8000-000000000005' and z.property_id = u.property_id and z.name = 'Floor ' || u.floor;

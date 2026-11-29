@@ -17,7 +17,7 @@ grant execute on function pg_temp.login(text, text) to authenticated;
 -- Owner with MFA sees everything
 select pg_temp.login('owner@sample.test', 'aal2');
 select is((select count(*)::int from public.properties), 5, 'owner (MFA) sees all 5 sample properties');
-select is((select count(*)::int from public.people), 7, 'owner (MFA) sees all people');
+select is((select count(*)::int from public.people), 8, 'owner (MFA) sees all people');
 select ok((select count(*) from public.audit_log) > 0, 'owner (MFA) can read the audit log');
 select ok((select count(*) from public.integration_connections) > 0, 'owner (MFA) sees integration connections');
 

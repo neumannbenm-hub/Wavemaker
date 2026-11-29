@@ -30,6 +30,17 @@ export interface PmsReservation {
 export interface ReservationSource extends BaseAdapter {
   listProperties(): Promise<PmsListing[]>;
   listReservationsChangedSince(sinceIso: string): Promise<PmsReservation[]>;
+  /** Hotels: the booking system's own housekeeping status per room (read-only mirror). */
+  listRoomStatuses?(): Promise<{ roomExternalId: string; status: string }[]>;
+}
+
+/**
+ * Hotels only (Cloudbeds, Mews): write one room's housekeeping status back.
+ * Separate from ReservationSource on purpose: OwnerRez never gets this (hard rule 1),
+ * and every call needs the connection's write switch plus an approved decision (hard rule 8).
+ */
+export interface HotelRoomStatusWriter {
+  writeRoomStatus(roomExternalId: string, status: string): Promise<{ ok: boolean; reference: string; stub: boolean }>;
 }
 
 /** Shown on the health panel for a mode that isn't available yet. */

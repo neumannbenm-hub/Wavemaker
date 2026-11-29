@@ -147,6 +147,16 @@ export async function syncConnection(sql: Sql, log: Logger, connectionId: string
       }
     }
 
+    // Hotels: mirror the booking system's own room status next to ours (read-only).
+    if (conn.system !== "ownerrez" && source.listRoomStatuses) {
+      const statuses = await source.listRoomStatuses();
+      const hotelIds = props.map((p) => p.id);
+      for (const st of statuses) {
+        await sql(`update public.units set pms_room_status = $1, pms_status_at = now()
+                   where pms_unit_id = $2 and property_id = any($3::uuid[]) and pms_room_status is distinct from $1`, [st.status, st.roomExternalId, hotelIds]);
+      }
+    }
+
     const remaining = (source as { rateLimitRemaining?: () => number }).rateLimitRemaining?.() ?? null;
     await sql(
       `update public.integration_runs set status = $2, finished_at = now(), records_read = $3, records_changed = $4,

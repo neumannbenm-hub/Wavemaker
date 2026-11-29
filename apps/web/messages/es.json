@@ -15,7 +15,8 @@
     "tickets": "Incidencias",
     "supplies": "Suministros",
     "claims": "Reclamaciones",
-    "vendors": "Proveedores"
+    "vendors": "Proveedores",
+    "hotels": "Hoteles"
   },
   "login": {
     "title": "Iniciar sesión",

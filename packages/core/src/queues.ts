@@ -10,6 +10,7 @@ export const QUEUES = {
   smsConfirm: "sms.confirm",
   workforceSweep: "workforce.sweep",
   opsReminders: "ops.reminders",
+  pmsWrite: "pms.write",
 } as const;
 
 export type QueueName = (typeof QUEUES)[keyof typeof QUEUES];

@@ -1149,6 +1149,54 @@ export type Database = {
           },
         ];
       };
+      hotel_zones: {
+        Row: {
+          archived_at: string | null;
+          archived_by: string | null;
+          created_at: string;
+          id: string;
+          is_sample: boolean;
+          kind: string;
+          name: string;
+          property_id: string;
+          sort: number;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          archived_at?: string | null;
+          archived_by?: string | null;
+          created_at?: string;
+          id?: string;
+          is_sample?: boolean;
+          kind?: string;
+          name: string;
+          property_id: string;
+          sort?: number;
+          updated_at?: string;
+        };
+        Update: {
+          archived_at?: string | null;
+          archived_by?: string | null;
+          created_at?: string;
+          id?: string;
+          is_sample?: boolean;
+          kind?: string;
+          name?: string;
+          property_id?: string;
+          sort?: number;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "hotel_zones_property_id_fkey";
+            columns: ["property_id"];
+            isOneToOne: false;
+            referencedRelation: "properties";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       import_runs: {
         Row: {
           approved_at: string | null;
@@ -2246,6 +2294,73 @@ export type Database = {
         };
         Relationships: [];
       };
+      pms_events: {
+        Row: {
+          archived_at: string | null;
+          archived_by: string | null;
+          connection_id: string | null;
+          created_at: string;
+          event_id: string;
+          event_type: string;
+          id: string;
+          is_sample: boolean;
+          payload: NonNullable<Json>;
+          processed_at: string | null;
+          property_id: string | null;
+          received_at: string;
+          system: Database["public"]["Enums"]["pms_system"];
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          archived_at?: string | null;
+          archived_by?: string | null;
+          connection_id?: string | null;
+          created_at?: string;
+          event_id: string;
+          event_type: string;
+          id?: string;
+          is_sample?: boolean;
+          payload?: NonNullable<Json>;
+          processed_at?: string | null;
+          property_id?: string | null;
+          received_at?: string;
+          system: Database["public"]["Enums"]["pms_system"];
+          updated_at?: string;
+        };
+        Update: {
+          archived_at?: string | null;
+          archived_by?: string | null;
+          connection_id?: string | null;
+          created_at?: string;
+          event_id?: string;
+          event_type?: string;
+          id?: string;
+          is_sample?: boolean;
+          payload?: NonNullable<Json>;
+          processed_at?: string | null;
+          property_id?: string | null;
+          received_at?: string;
+          system?: Database["public"]["Enums"]["pms_system"];
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "pms_events_connection_id_fkey";
+            columns: ["connection_id"];
+            isOneToOne: false;
+            referencedRelation: "integration_connections";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "pms_events_property_id_fkey";
+            columns: ["property_id"];
+            isOneToOne: false;
+            referencedRelation: "properties";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       properties: {
         Row: {
           address: string | null;
@@ -2655,6 +2770,80 @@ export type Database = {
           },
           {
             foreignKeyName: "reservations_unit_id_fkey";
+            columns: ["unit_id"];
+            isOneToOne: false;
+            referencedRelation: "units";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      room_status_history: {
+        Row: {
+          archived_at: string | null;
+          archived_by: string | null;
+          changed_by: string | null;
+          created_at: string;
+          dnd: boolean | null;
+          from_status: string | null;
+          id: string;
+          is_sample: boolean;
+          note: string;
+          property_id: string;
+          source: string;
+          to_status: string;
+          unit_id: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          archived_at?: string | null;
+          archived_by?: string | null;
+          changed_by?: string | null;
+          created_at?: string;
+          dnd?: boolean | null;
+          from_status?: string | null;
+          id?: string;
+          is_sample?: boolean;
+          note?: string;
+          property_id: string;
+          source?: string;
+          to_status: string;
+          unit_id: string;
+          updated_at?: string;
+        };
+        Update: {
+          archived_at?: string | null;
+          archived_by?: string | null;
+          changed_by?: string | null;
+          created_at?: string;
+          dnd?: boolean | null;
+          from_status?: string | null;
+          id?: string;
+          is_sample?: boolean;
+          note?: string;
+          property_id?: string;
+          source?: string;
+          to_status?: string;
+          unit_id?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "room_status_history_changed_by_fkey";
+            columns: ["changed_by"];
+            isOneToOne: false;
+            referencedRelation: "people";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "room_status_history_property_id_fkey";
+            columns: ["property_id"];
+            isOneToOne: false;
+            referencedRelation: "properties";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "room_status_history_unit_id_fkey";
             columns: ["unit_id"];
             isOneToOne: false;
             referencedRelation: "units";
@@ -3194,48 +3383,89 @@ export type Database = {
           archived_at: string | null;
           archived_by: string | null;
           created_at: string;
+          dnd: boolean;
           floor: string | null;
+          hk_status: string;
+          hk_status_at: string | null;
+          hk_status_by: string | null;
           id: string;
           is_sample: boolean;
           name: string;
+          out_of_order_reason: string | null;
+          pms_room_status: string | null;
+          pms_status_at: string | null;
           pms_unit_id: string | null;
           property_id: string;
           room_type: string | null;
+          sort: number;
           updated_at: string;
+          zone_id: string | null;
         };
         ComputedFields: never;
         Insert: {
           archived_at?: string | null;
           archived_by?: string | null;
           created_at?: string;
+          dnd?: boolean;
           floor?: string | null;
+          hk_status?: string;
+          hk_status_at?: string | null;
+          hk_status_by?: string | null;
           id?: string;
           is_sample?: boolean;
           name: string;
+          out_of_order_reason?: string | null;
+          pms_room_status?: string | null;
+          pms_status_at?: string | null;
           pms_unit_id?: string | null;
           property_id: string;
           room_type?: string | null;
+          sort?: number;
           updated_at?: string;
+          zone_id?: string | null;
         };
         Update: {
           archived_at?: string | null;
           archived_by?: string | null;
           created_at?: string;
+          dnd?: boolean;
           floor?: string | null;
+          hk_status?: string;
+          hk_status_at?: string | null;
+          hk_status_by?: string | null;
           id?: string;
           is_sample?: boolean;
           name?: string;
+          out_of_order_reason?: string | null;
+          pms_room_status?: string | null;
+          pms_status_at?: string | null;
           pms_unit_id?: string | null;
           property_id?: string;
           room_type?: string | null;
+          sort?: number;
           updated_at?: string;
+          zone_id?: string | null;
         };
         Relationships: [
+          {
+            foreignKeyName: "units_hk_status_by_fkey";
+            columns: ["hk_status_by"];
+            isOneToOne: false;
+            referencedRelation: "people";
+            referencedColumns: ["id"];
+          },
           {
             foreignKeyName: "units_property_id_fkey";
             columns: ["property_id"];
             isOneToOne: false;
             referencedRelation: "properties";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "units_zone_id_fkey";
+            columns: ["zone_id"];
+            isOneToOne: false;
+            referencedRelation: "hotel_zones";
             referencedColumns: ["id"];
           },
         ];
@@ -3546,6 +3776,10 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"];
         }[];
       };
+      queue_room_status_write: {
+        Args: { p_decision: string; p_unit: string };
+        Returns: string;
+      };
       record_decision_execution: {
         Args: { p_decision: string; p_ok: boolean; p_result: Json };
         Returns: undefined;
@@ -3619,6 +3853,19 @@ export type Database = {
         Returns: undefined;
       };
       set_my_language: { Args: { p_language: string }; Returns: undefined };
+      set_room_dnd: {
+        Args: { p_dnd: boolean; p_unit: string };
+        Returns: undefined;
+      };
+      set_room_status: {
+        Args: {
+          p_dnd?: boolean;
+          p_note?: string;
+          p_status: string;
+          p_unit: string;
+        };
+        Returns: Json;
+      };
       set_sms_phone: { Args: { p_phone: string }; Returns: undefined };
       set_supply_order_status: {
         Args: { p_order: string; p_status: string };

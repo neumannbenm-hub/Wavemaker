@@ -23,6 +23,8 @@ export async function AppShell({ access, children, attentionCount }: { access: A
   const people: NavItem = { href: "/people", label: t("people"), icon: "people" };
   const workforce: NavItem = { href: "/workforce", label: t("workforce"), icon: "workforce" };
   const tickets: NavItem = { href: "/tickets", label: t("tickets"), icon: "tickets" };
+  const hotels: NavItem = { href: "/hotels", label: t("hotels"), icon: "hotels" };
+  const hotelRole = access.is_owner || access.memberships.some((m) => m.role === "hotel_staff" || m.role === "gm");
   const supplies: NavItem = { href: "/supplies", label: t("supplies"), icon: "supplies" };
   const claims: NavItem = { href: "/claims", label: t("claims"), icon: "claims" };
   const vendors: NavItem = { href: "/vendors", label: t("vendors"), icon: "vendors" };
@@ -30,9 +32,10 @@ export async function AppShell({ access, children, attentionCount }: { access: A
   const settings: NavItem = { href: "/settings", label: t("settings"), icon: "settings" };
   const audit: NavItem = { href: "/audit", label: t("audit"), icon: "audit" };
 
-  const main = [home, ...(isField ? [myDay] : []), schedule, properties, tickets, supplies, ...(isManager ? [claims, vendors, people, workforce] : [])];
+  const main = [home, ...(isField ? [myDay] : []), schedule, ...(hotelRole ? [hotels] : []), properties, tickets, supplies, ...(isManager ? [claims, vendors, people, workforce] : [])];
   const admin = access.is_owner ? [settings, audit] : [];
-  const tabs = [home, isField ? myDay : schedule, ...(isField ? [schedule] : []), properties, me].slice(0, 5);
+  const hotelStaff = !access.is_owner && access.memberships.some((m) => m.role === "hotel_staff");
+  const tabs = [home, isField ? myDay : schedule, hotelStaff ? hotels : isField ? schedule : null, properties, me].filter((t): t is NavItem => Boolean(t)).slice(0, 5);
 
   const languageForm = (id: string) => (
     <form action={setLanguage} className="flex items-center gap-2">

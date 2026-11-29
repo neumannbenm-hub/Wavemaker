@@ -71,6 +71,7 @@ export function homePath(type: string, id: string | null, decisionId?: string): 
     case "coverage_day": return `/workforce/gap/${id}${anchor}`;
     case "pay_period": return `/workforce/payroll/${id}${anchor}`;
     case "property_supplies": return `/properties/${id}/supplies${anchor}`;
+    case "hotel_board": return `/hotels/${id}${anchor}`;
     case "item": return `/tickets/${id}${anchor}`;
     case "claim": return `/claims/${id}${anchor}`;
     default: return `/decisions/${decisionId ?? id}`;
@@ -145,6 +146,16 @@ async function execute(
       const { error } = await supabase.rpc("set_supply_order_status", { p_order: orderId, p_status: "approved" });
       if (error) throw new Error(error.message);
       return { approved: true, orderId };
+    }
+    case "pms_room_status": {
+      if (answer.option !== "approve") return { sent: false };
+      const unitId = ((d.linked as { type: string; id: string }[]) ?? []).find((l) => l.type === "unit")?.id;
+      if (!unitId) throw new Error("No room on this decision.");
+      const { data: writeId, error } = await supabase.rpc("queue_room_status_write", { p_unit: unitId, p_decision: d.id });
+      if (error || !writeId) throw new Error(error?.message ?? "Could not queue the write.");
+      const { getQueue, QUEUES } = await import("./queue");
+      await (await getQueue()).send(QUEUES.pmsWrite, { writeId });
+      return { queued: true, writeId };
     }
     case "claim_approval": {
       if (answer.option !== "approve" || !d.home_entity_id) return { approved: false };

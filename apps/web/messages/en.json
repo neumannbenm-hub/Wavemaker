@@ -15,7 +15,8 @@
     "tickets": "Tickets",
     "supplies": "Supplies",
     "claims": "Claims",
-    "vendors": "Vendors"
+    "vendors": "Vendors",
+    "hotels": "Hotels"
   },
   "login": {
     "title": "Sign in",
