@@ -72,6 +72,7 @@ export function homePath(type: string, id: string | null, decisionId?: string): 
     case "pay_period": return `/workforce/payroll/${id}${anchor}`;
     case "property_supplies": return `/properties/${id}/supplies${anchor}`;
     case "hotel_board": return `/hotels/${id}${anchor}`;
+    case "hotel_assign": return `/hotels/${id}/assign${anchor}`;
     case "item": return `/tickets/${id}${anchor}`;
     case "claim": return `/claims/${id}${anchor}`;
     default: return `/decisions/${decisionId ?? id}`;
@@ -146,6 +147,16 @@ async function execute(
       const { error } = await supabase.rpc("set_supply_order_status", { p_order: orderId, p_status: "approved" });
       if (error) throw new Error(error.message);
       return { approved: true, orderId };
+    }
+    case "hk_overload": {
+      if (answer.option !== "unassign_last") return { kept: true };
+      const personId = ((d.linked as { type: string; id: string }[]) ?? []).find((l) => l.type === "person")?.id;
+      if (!personId || !d.home_entity_id) throw new Error("No attendant on this decision.");
+      const { data: last } = await supabase.from("jobs").select("id").eq("property_id", d.home_entity_id).eq("assignee_person_id", personId)
+        .in("status", ["scheduled", "accepted"]).in("kind", ["hk_room", "inspection"]).order("updated_at", { ascending: false }).limit(1).maybeSingle();
+      if (!last) return { unassigned: false };
+      await supabase.from("jobs").update({ assignee_person_id: null, status: "unassigned" }).eq("id", last.id);
+      return { unassigned: last.id };
     }
     case "pms_room_status": {
       if (answer.option !== "approve") return { sent: false };

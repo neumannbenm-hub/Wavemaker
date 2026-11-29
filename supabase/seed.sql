@@ -191,3 +191,16 @@ insert into public.hotel_zones (property_id, name, kind, sort, is_sample) values
 update public.units u set zone_id = z.id, sort = u.name::int, hk_status = case when u.name in ('101', '203') then 'clean' when u.name = '102' then 'inspected' else 'dirty' end
 from public.hotel_zones z
 where u.property_id = 'd0000000-0000-4000-8000-000000000005' and z.property_id = u.property_id and z.name = 'Floor ' || u.floor;
+
+-- Phase 5b: the pilot hotel's (editable) housekeeping defaults and FAKE room-type standards.
+insert into public.hotel_settings (property_id, tasks_enabled, stayover_every_days, stayover_skip_dnd, measure, shift_start, shift_end, languages, is_sample)
+values ('d0000000-0000-4000-8000-000000000005', true, 1, true, 'minutes', '09:00', '17:00', '{en,es}', true);
+insert into public.hotel_task_rules (property_id, event, enabled, priority, minutes_override, is_sample)
+select 'd0000000-0000-4000-8000-000000000005', e, e <> 'arrival', case when e = 'room_move' then 'high' else 'normal' end,
+       case when e in ('arrival', 'inspection') then 10 else null end, true
+from unnest(array['departure', 'stayover', 'arrival', 'room_move', 'inspection', 'block']) e;
+insert into public.labor_standards (property_id, job_kind, room_type, clean_type, minutes, credits, notes, is_sample) values
+  ('d0000000-0000-4000-8000-000000000005', 'hk_room', 'King', 'departure', 35, 1.0, 'Sample', true),
+  ('d0000000-0000-4000-8000-000000000005', 'hk_room', 'King', 'stayover', 15, 0.5, 'Sample', true),
+  ('d0000000-0000-4000-8000-000000000005', 'hk_room', 'Double Queen', 'departure', 40, 1.2, 'Sample', true),
+  ('d0000000-0000-4000-8000-000000000005', 'hk_room', 'Double Queen', 'stayover', 20, 0.6, 'Sample', true);

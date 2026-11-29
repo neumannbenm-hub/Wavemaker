@@ -7,6 +7,7 @@ import { computeTurnovers, localDate, type Logger } from "@bg/core";
 import { createReservationSource, type PmsReservation, type PmsSystem } from "@bg/integrations";
 import type { OwnerRezMcpToolMap, StubOverrides } from "@bg/integrations/ownerrez";
 import { getSetting, type Sql } from "./db";
+import { planHotelTasks, recordPmsEvents } from "./housekeeping";
 
 interface Connection {
   id: string;
@@ -103,6 +104,8 @@ export async function syncConnection(sql: Sql, log: Logger, connectionId: string
         status: r.status, guest_name: r.guestName, guest_count: r.guestCount, source_updated_at: r.updatedAt,
       });
     }
+    // Hotels: record what changed as booking-system events (idempotent) before saving.
+    if (conn.system !== "ownerrez") await recordPmsEvents(sql, conn.id, conn.system, rows, localDate(new Date(), "America/New_York"));
     for (const d of deadLetters) {
       await sql(`insert into public.dead_letters (connection_id, system, payload, error) values ($1, $2, $3::jsonb, $4)`, [
         conn.id, conn.system, JSON.stringify(d.payload), d.error,
@@ -155,6 +158,12 @@ export async function syncConnection(sql: Sql, log: Logger, connectionId: string
         await sql(`update public.units set pms_room_status = $1, pms_status_at = now()
                    where pms_unit_id = $2 and property_id = any($3::uuid[]) and pms_room_status is distinct from $1`, [st.status, st.roomExternalId, hotelIds]);
       }
+    }
+
+    // Hotels: plan and apply today's and tomorrow's room tasks.
+    if (conn.system !== "ownerrez") {
+      const hotels = await sql<{ id: string }>(`select id from public.properties where pms_system = $1 and business_unit = 'hotel' and status = 'active' and archived_at is null`, [conn.system]);
+      for (const h of hotels) await planHotelTasks(sql, log, h.id);
     }
 
     const remaining = (source as { rateLimitRemaining?: () => number }).rateLimitRemaining?.() ?? null;

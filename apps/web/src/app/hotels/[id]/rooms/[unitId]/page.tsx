@@ -8,7 +8,7 @@ import { isManager, requireAccess } from "@/lib/access";
 import { loadBoard, OCC_LABEL, STATUS_LABEL } from "@/lib/server/hotel-board";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { STATUS_TEXT, STATUS_TILE } from "@/lib/hotel-ui";
-import { setRoomStatus, toggleDnd } from "../../../actions";
+import { setRoomStatus, skipTask, toggleDnd } from "../../../actions";
 
 export default async function RoomPage({ params }: { params: Promise<{ id: string; unitId: string }> }) {
   const access = await requireAccess();
@@ -19,10 +19,12 @@ export default async function RoomPage({ params }: { params: Promise<{ id: strin
   const room = board?.rooms.find((r) => r.id === unitId);
   if (!board || !room) notFound();
   const manager = isManager(access);
-  const [{ data: history }, { data: wos }] = await Promise.all([
+  const [{ data: history }, { data: wos }, { data: tasks }] = await Promise.all([
     supabase.from("room_status_history").select("id, from_status, to_status, dnd, note, source, created_at, changed_by, people:changed_by(full_name)")
       .eq("unit_id", unitId).order("created_at", { ascending: false }).limit(20),
     supabase.from("items").select("id, title, status, priority").eq("unit_id", unitId).eq("type", "work_order").is("archived_at", null).order("created_at", { ascending: false }).limit(10),
+    supabase.from("jobs").select("id, title, task_type, status, skip_reason, assignee_person_id, people:assignee_person_id(full_name)").eq("unit_id", unitId)
+      .not("task_type", "is", null).is("archived_at", null).gte("window_start", `${board.today}T00:00:00Z`).lt("window_start", `${board.today}T23:59:59Z`).order("priority_rank"),
   ]);
   const ooo = room.status === "out_of_order" || room.status === "out_of_service";
   const next: { status: string; label: string; manager?: boolean }[] = ooo
@@ -71,6 +73,29 @@ export default async function RoomPage({ params }: { params: Promise<{ id: strin
               </details>
             ) : null}
             {ooo && room.oooReason ? <p className="mt-3 text-sm"><strong>Out of order:</strong> {room.oooReason}</p> : null}
+          </Card>
+          <Card title="Today's tasks" padded={false}>
+            <ul className="divide-y divide-line border-t border-line text-sm" data-testid="room-tasks">
+              {(tasks ?? []).map((t) => {
+                const who = Array.isArray(t.people) ? t.people[0] : t.people;
+                const canSkip = t.task_type !== "inspection" && ["unassigned", "scheduled", "accepted"].includes(t.status) && (manager || t.assignee_person_id === access.person_id);
+                return (
+                  <li key={t.id} className="flex flex-wrap items-center justify-between gap-2 px-5 py-3">
+                    <span><Link className="link font-semibold" href={manager ? `/jobs/${t.id}` : `/field/jobs/${t.id}`}>{t.title}</Link>
+                      <span className="block text-muted">{who?.full_name ?? "Unassigned"} · {t.skip_reason ? `skipped (${t.skip_reason.replace("_", " ")})` : t.status.replace("_", " ")}</span></span>
+                    {canSkip ? (
+                      <ActionForm action={skipTask} submitLabel="Skip" variant="secondary" className="flex items-center gap-2 !space-y-0">
+                        <input type="hidden" name="job_id" value={t.id} /><input type="hidden" name="property_id" value={id} /><input type="hidden" name="unit_id" value={room.id} />
+                        <select name="reason" defaultValue={room.dnd ? "dnd" : "guest_declined"} aria-label="Why skip" className="min-h-9 rounded-brand border border-line bg-card px-2 text-sm">
+                          <option value="guest_declined">Guest declined</option><option value="dnd">Do not disturb</option><option value="not_needed">Not needed</option>
+                        </select>
+                      </ActionForm>
+                    ) : null}
+                  </li>
+                );
+              })}
+              {(tasks ?? []).length === 0 ? <li className="px-5 py-3 text-muted">No tasks for this room today.</li> : null}
+            </ul>
           </Card>
           <Card title="History" padded={false}>
             <ul className="divide-y divide-line border-t border-line text-sm" data-testid="room-history">

@@ -7,6 +7,9 @@ const room = async (name: string) => (await sql<{ id: string }>(`select id from 
 test("the room board updates live for two people, and nothing is written to Mews with the switch off", async ({ browser }) => {
   await runQueue("sync.tick");
   await waitForSql(`select 1 from public.reservations where property_id = $1 limit 1`, [WARREN]);
+  // Other tests may have cleaned these rooms: start from a known state.
+  await sql(`update public.units set hk_status = 'dirty' where property_id = $1 and name = '104'`, [WARREN]);
+  await sql(`update public.jobs set status = 'cancelled' where property_id = $1 and unit_id = (select id from public.units where property_id = $1 and name = '104') and status in ('unassigned', 'scheduled')`, [WARREN]);
 
   const owner = await (await browser.newContext()).newPage();
   await signInOwner(owner);

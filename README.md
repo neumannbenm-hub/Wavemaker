@@ -4,7 +4,7 @@ The logged-in web app that runs Book and Gather's scheduling, workforce
 planning, hotel operations and AI agents, for the short-term rentals
 (OwnerRez) and the three hotels (Cloudbeds, Mews), on one shared core.
 
-**Status: hotel room board (5a, pilot: The Warren), tickets, supplies, claims and vendors, on top of workforce planning (Phase 3) and Phase 1 (properties, scheduling, decisions, field app).** Every
+**Status: hotel housekeeping tasks (5b) and room board (5a), pilot: The Warren; tickets, supplies, claims and vendors, on top of workforce planning (Phase 3) and Phase 1 (properties, scheduling, decisions, field app).** Every
 rental has an information page (imported once from Notion, then edited
 here), access codes are encrypted and revealed only to the right people on
 the right days, turnovers are generated from bookings, managers assign work
@@ -198,6 +198,26 @@ Run `pnpm db:reset`, start the website and the worker.
    booking system** is the write made (stub mode: recorded, nothing real) and logged.
 5. **Rooms & floors** sets up each hotel's floors/zones, rooms, room types and booking-system room IDs.
 
+### Demo script (5b: automatic housekeeping tasks, pilot hotel)
+
+1. As the Owner: **Hotels → Sample Hotel B → Settings & rules.** Everything is this hotel's own and
+   editable: automatic tasks on/off, stayover cadence (every day … only on request), skip on DND,
+   minutes or credits, shift hours, staff languages, overload warning, each task rule (on/off,
+   priority, minutes, name) and minutes/credits per room type.
+2. **Preview today & tomorrow** lists exactly which room tasks the bookings produce, and how many would
+   be new, changed or cancelled. Nothing changes until **Apply now** (or the next booking sync).
+3. Change stayovers to *Only on request*, preview (the stayovers would be cancelled), apply, then set
+   it back.
+4. **Assign rooms**: today's tasks, orange = a guest arrives today (earliest first). Drag rooms onto
+   the attendant, or use **Give a floor to…**. Give them more than their hours and a decision appears.
+5. As the attendant (`attendant1@sample.test`), open the room task under **My day**: **Check in** puts
+   the room *In progress* on the board, **Finish job** makes it *Clean* and creates its inspection.
+   On a room's page, a task can be skipped (guest declined / Do Not Disturb).
+
+Late checkouts re-time their clean, cancellations cancel their tasks, room moves clean the room the
+guest left, and a room blocked in the booking system gets one work order. Syncing again never
+creates duplicates.
+
 ---
 
 ## Go-live checklist
@@ -265,8 +285,8 @@ themselves on their **Me** page.
 | Check | Command | Proves |
 |---|---|---|
 | Unit tests | `pnpm test` | Labor forecast, coverage, pay rates and payroll against a hand-checked sample; code detection and redaction; OwnerRez read-only in stub, API, MCP and browser modes (same contract tests); Notion parsing; turnover windows and time zones; conflict checks; quiet hours; retries and rate limits; Twilio signatures |
-| Database tests | `pnpm test:db` | RLS on every table, who sees what, no deletes, codes only in the encrypted store, reveal rules and logging, idempotent sync, decision routing, pay and payroll visible to the Owner only, payroll frozen on approval, one property per supply order, no claim filed without approval, room status rules, PMS write-back only with the switch and an approval |
-| End-to-end | `pnpm test:e2e` | Sign-in and MFA, Notion import, Add property and codes, drag-and-drop conflicts answered on the job, text opt-in and STOP, reminders and escalation, a cleaner finishing a job on a phone (incl. offline photo), a coverage gap answered on the schedule, labor cost and payroll CSV export, tickets to jobs, supply orders approved on the property's page, claims approved before filing, vendor expiry reminders, a live room board for two people, Mews write-back gated |
+| Database tests | `pnpm test:db` | RLS on every table, who sees what, no deletes, codes only in the encrypted store, reveal rules and logging, idempotent sync, decision routing, pay and payroll visible to the Owner only, payroll frozen on approval, one property per supply order, no claim filed without approval, room status rules, PMS write-back only with the switch and an approval, room tasks applied idempotently, task progress moving room status |
+| End-to-end | `pnpm test:e2e` | Sign-in and MFA, Notion import, Add property and codes, drag-and-drop conflicts answered on the job, text opt-in and STOP, reminders and escalation, a cleaner finishing a job on a phone (incl. offline photo), a coverage gap answered on the schedule, labor cost and payroll CSV export, tickets to jobs, supply orders approved on the property's page, claims approved before filing, vendor expiry reminders, a live room board for two people, Mews write-back gated, room tasks from bookings with editable rules and preview, assignment with overload decisions |
 | OwnerRez guard | `pnpm check:guards` | No code can send a non-GET request to OwnerRez or register a webhook there |
 | Secret scan | gitleaks (CI and pre-commit) | No keys committed, anywhere in history |
 | Bundle check | `node scripts/check-client-bundle.mjs` | No secret reaches the browser |

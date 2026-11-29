@@ -8,6 +8,7 @@ import { connectionsToSync, syncConnection, type SyncOutcome } from "./sync";
 import { sweepWorkforce } from "./workforce";
 import { sweepOpsReminders } from "./ops-reminders";
 import { runPmsWrite } from "./pms-write";
+import { planHotelTasks } from "./housekeeping";
 
 export { QUEUES };
 
@@ -97,6 +98,13 @@ export async function registerJobs(boss: PgBoss, log: Logger) {
   await boss.work<{ writeId: string }>(QUEUES.pmsWrite, async ([job]) => {
     if (!job) return;
     return runPmsWrite(sql, log, job.data.writeId);
+  });
+
+  // Hotel room tasks for one hotel: apply, or a dry-run preview (the web page waits for the result).
+  await boss.createQueue(QUEUES.hkPlan, { retryLimit: 0 });
+  await boss.work<{ propertyId: string; dryRun?: boolean }>(QUEUES.hkPlan, async ([job]) => {
+    if (!job) return;
+    return planHotelTasks(sql, log, job.data.propertyId, { dryRun: Boolean(job.data.dryRun) });
   });
 }
 

@@ -1149,6 +1149,123 @@ export type Database = {
           },
         ];
       };
+      hotel_settings: {
+        Row: {
+          archived_at: string | null;
+          archived_by: string | null;
+          created_at: string;
+          id: string;
+          is_sample: boolean;
+          languages: string[];
+          measure: string;
+          overload_tolerance_minutes: number;
+          property_id: string;
+          shift_end: string;
+          shift_start: string;
+          stayover_every_days: number;
+          stayover_skip_dnd: boolean;
+          tasks_enabled: boolean;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          archived_at?: string | null;
+          archived_by?: string | null;
+          created_at?: string;
+          id?: string;
+          is_sample?: boolean;
+          languages?: string[];
+          measure?: string;
+          overload_tolerance_minutes?: number;
+          property_id: string;
+          shift_end?: string;
+          shift_start?: string;
+          stayover_every_days?: number;
+          stayover_skip_dnd?: boolean;
+          tasks_enabled?: boolean;
+          updated_at?: string;
+        };
+        Update: {
+          archived_at?: string | null;
+          archived_by?: string | null;
+          created_at?: string;
+          id?: string;
+          is_sample?: boolean;
+          languages?: string[];
+          measure?: string;
+          overload_tolerance_minutes?: number;
+          property_id?: string;
+          shift_end?: string;
+          shift_start?: string;
+          stayover_every_days?: number;
+          stayover_skip_dnd?: boolean;
+          tasks_enabled?: boolean;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "hotel_settings_property_id_fkey";
+            columns: ["property_id"];
+            isOneToOne: true;
+            referencedRelation: "properties";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      hotel_task_rules: {
+        Row: {
+          archived_at: string | null;
+          archived_by: string | null;
+          created_at: string;
+          enabled: boolean;
+          event: string;
+          id: string;
+          is_sample: boolean;
+          minutes_override: number | null;
+          priority: string;
+          property_id: string;
+          title: string | null;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          archived_at?: string | null;
+          archived_by?: string | null;
+          created_at?: string;
+          enabled?: boolean;
+          event: string;
+          id?: string;
+          is_sample?: boolean;
+          minutes_override?: number | null;
+          priority?: string;
+          property_id: string;
+          title?: string | null;
+          updated_at?: string;
+        };
+        Update: {
+          archived_at?: string | null;
+          archived_by?: string | null;
+          created_at?: string;
+          enabled?: boolean;
+          event?: string;
+          id?: string;
+          is_sample?: boolean;
+          minutes_override?: number | null;
+          priority?: string;
+          property_id?: string;
+          title?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "hotel_task_rules_property_id_fkey";
+            columns: ["property_id"];
+            isOneToOne: false;
+            referencedRelation: "properties";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       hotel_zones: {
         Row: {
           archived_at: string | null;
@@ -1660,13 +1777,17 @@ export type Database = {
           kind: string;
           notes: string;
           pay_amount: number | null;
+          priority_rank: number | null;
           property_id: string;
           required_skills: string[];
           reservation_in_id: string | null;
           reservation_out_id: string | null;
           scheduled_start: string | null;
+          skip_reason: string | null;
           source: string;
           status: string;
+          task_key: string | null;
+          task_type: string | null;
           title: string;
           unit_id: string | null;
           updated_at: string;
@@ -1690,13 +1811,17 @@ export type Database = {
           kind: string;
           notes?: string;
           pay_amount?: number | null;
+          priority_rank?: number | null;
           property_id: string;
           required_skills?: string[];
           reservation_in_id?: string | null;
           reservation_out_id?: string | null;
           scheduled_start?: string | null;
+          skip_reason?: string | null;
           source?: string;
           status?: string;
+          task_key?: string | null;
+          task_type?: string | null;
           title?: string;
           unit_id?: string | null;
           updated_at?: string;
@@ -1719,13 +1844,17 @@ export type Database = {
           kind?: string;
           notes?: string;
           pay_amount?: number | null;
+          priority_rank?: number | null;
           property_id?: string;
           required_skills?: string[];
           reservation_in_id?: string | null;
           reservation_out_id?: string | null;
           scheduled_start?: string | null;
+          skip_reason?: string | null;
           source?: string;
           status?: string;
+          task_key?: string | null;
+          task_type?: string | null;
           title?: string;
           unit_id?: string | null;
           updated_at?: string;
@@ -1791,6 +1920,7 @@ export type Database = {
           archived_by: string | null;
           clean_type: string | null;
           created_at: string;
+          credits: number | null;
           id: string;
           is_sample: boolean;
           job_kind: string;
@@ -1806,6 +1936,7 @@ export type Database = {
           archived_by?: string | null;
           clean_type?: string | null;
           created_at?: string;
+          credits?: number | null;
           id?: string;
           is_sample?: boolean;
           job_kind: string;
@@ -1820,6 +1951,7 @@ export type Database = {
           archived_by?: string | null;
           clean_type?: string | null;
           created_at?: string;
+          credits?: number | null;
           id?: string;
           is_sample?: boolean;
           job_kind?: string;
@@ -3869,6 +4001,10 @@ export type Database = {
       set_sms_phone: { Args: { p_phone: string }; Returns: undefined };
       set_supply_order_status: {
         Args: { p_order: string; p_status: string };
+        Returns: undefined;
+      };
+      skip_hk_task: {
+        Args: { p_job: string; p_reason: string };
         Returns: undefined;
       };
       sms_opt_out: { Args: Record<PropertyKey, never>; Returns: undefined };

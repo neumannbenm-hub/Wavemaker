@@ -18,7 +18,8 @@ grant execute on function pg_temp.login(text, text) to authenticated;
 reset role;
 insert into public.coverage_days (property_group_id, day, demand_minutes, available_minutes, capacity_minutes, gap_minutes, is_gap, is_sample) values
   ('c0000000-0000-4000-8000-000000000001', current_date + 1, 600, 120, 100, 500, true, true),
-  ('c0000000-0000-4000-8000-000000000002', current_date + 1, 300, 0, 0, 300, true, true);
+  ('c0000000-0000-4000-8000-000000000002', current_date + 1, 300, 0, 0, 300, true, true)
+on conflict (property_group_id, day) do update set is_gap = true;
 insert into public.pay_periods (id, starts_on, ends_on, is_sample) values ('f0000000-0000-4000-8000-000000000001', '2026-11-30', '2026-12-13', true);
 
 -- Cleaner: only the rate that names them; no payroll; no coverage.
@@ -31,9 +32,9 @@ select throws_ok($$select public.approve_pay_period('f0000000-0000-4000-8000-000
 
 -- Housekeeping lead (rentals): sees rental gaps, not hotel gaps; no pay.
 select pg_temp.login('hk.lead@sample.test');
-select is((select count(*)::int from public.coverage_days), 1, 'the housekeeping lead sees only their area''s gaps');
+select is((select count(distinct property_group_id)::int from public.coverage_days), 1, 'the housekeeping lead sees only their area''s gaps');
 select is((select count(*)::int from public.pay_rates), 0, 'the housekeeping lead cannot see pay rates');
-select is((select count(*)::int from public.labor_standards), 2, 'managers can read labor standards');
+select is((select count(*)::int from public.labor_standards where property_id is null), 2, 'managers can read labor standards');
 select throws_ok($$insert into public.labor_standards (job_kind, minutes) values ('inspection', 45)$$, '42501', null, 'only the Owner edits labor standards');
 select lives_ok($$insert into public.hiring_needs (property_group_id, skill, source) values ('c0000000-0000-4000-8000-000000000001', 'cleaning', 'decision')$$,
   'a manager can record a hiring need for their area');

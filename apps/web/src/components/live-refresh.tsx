@@ -7,7 +7,7 @@ import { createSupabaseBrowserClient } from "@/lib/supabase/browser";
  * Keeps a page live: when a row in `table` for this property changes, the page
  * re-fetches (row-level security still decides what each person sees).
  */
-export function LiveRefresh({ table, propertyId }: { table: "units"; propertyId: string }) {
+export function LiveRefresh({ table, propertyId }: { table: "units" | "jobs"; propertyId: string }) {
   const router = useRouter();
   const [live, setLive] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
