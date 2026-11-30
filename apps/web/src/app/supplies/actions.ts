@@ -17,18 +17,24 @@ const Item = z.object({
   reorder_at: z.coerce.number().int().min(0).max(100000),
   storage_spot: z.string().trim().max(120).transform((v) => v || null),
   source: z.string().trim().max(300).transform((v) => v || null),
+  category: z.enum(["linen", "amenity", "cleaning", "paper", "other"]),
+  zone_id: z.union([z.uuid(), z.literal("")]).transform((v) => v || null),
+  per_departure: z.coerce.number().min(0).max(1000),
+  per_stayover: z.coerce.number().min(0).max(1000),
+  cost_each: z.union([z.coerce.number().min(0).max(100000), z.literal("")]).transform((v) => (v === "" ? null : Math.round(v * 100) / 100)),
 }).refine((v) => v.reorder_at <= v.par_level, { message: "Reorder point must be at or below the par level." });
 
 /** Add or edit a supply item for one property (managers). */
 export async function saveSupplyItem(_p: FormState, f: FormData): Promise<FormState> {
   await requireAccess();
   const p = Item.safeParse({ id: g(f, "id"), property_id: g(f, "property_id"), name: g(f, "name"), unit: g(f, "unit") || "each",
-    par_level: g(f, "par_level"), reorder_at: g(f, "reorder_at"), storage_spot: g(f, "storage_spot"), source: g(f, "source") });
+    par_level: g(f, "par_level"), reorder_at: g(f, "reorder_at"), storage_spot: g(f, "storage_spot"), source: g(f, "source"),
+    category: g(f, "category") || "other", zone_id: g(f, "zone_id"), per_departure: g(f, "per_departure") || "0", per_stayover: g(f, "per_stayover") || "0", cost_each: g(f, "cost_each") });
   if (!p.success) return { status: "error", message: p.error.issues[0]?.message.startsWith("Reorder") ? p.error.issues[0].message : "Check the name, par level and reorder point." };
   const supabase = await createSupabaseServerClient();
   const { id, ...row } = p.data;
   const { error } = id ? await supabase.from("supply_items").update(row).eq("id", id) : await supabase.from("supply_items").insert(row);
-  if (error) return { status: "error", message: error.code === "23505" ? "That item is already on the list." : "Only managers of this property can change the list." };
+  if (error) return { status: "error", message: error.code === "23505" ? "That item is already on the list." : error.code === "23514" ? error.message : "Only managers of this property can change the list." };
   await supabase.rpc("refresh_supply_order", { p_property: p.data.property_id });
   refresh(p.data.property_id);
   return { status: "ok", message: id ? "Saved." : "Item added." };

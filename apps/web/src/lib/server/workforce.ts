@@ -28,6 +28,7 @@ export async function loadCompletedJobs(supabase: Db, from: string, to: string):
     .gte("window_start", new Date(new Date(`${from}T00:00:00Z`).getTime() - 3 * 86400_000).toISOString())
     .lt("window_start", new Date(new Date(`${to}T00:00:00Z`).getTime() + 2 * 86400_000).toISOString())
     .limit(5000);
+  const worked = await workedMinutesByJob(supabase, (data ?? []).map((j) => j.id));
   return (data ?? []).map((j) => {
     const p = Array.isArray(j.properties) ? j.properties[0] : j.properties;
     const done = new Date(j.checked_out_at ?? j.window_start);
@@ -36,8 +37,22 @@ export async function loadCompletedJobs(supabase: Db, from: string, to: string):
       kind: j.kind, categoryId: j.category_id, day: localDate(done, p?.timezone ?? TZ), estimatedMinutes: j.estimated_minutes,
       checkedInAt: j.checked_in_at ? new Date(j.checked_in_at) : null, checkedOutAt: j.checked_out_at ? new Date(j.checked_out_at) : null,
       payAmount: j.pay_amount === null ? null : Number(j.pay_amount),
+      workedMinutes: worked.get(j.id) ?? null,
     };
   }).filter((j) => j.day >= from && j.day <= to);
+}
+
+/** Time on task (start/pause/finish segments) per job, for the jobs that recorded it. */
+export async function workedMinutesByJob(supabase: Db, jobIds: string[]): Promise<Map<string, number>> {
+  const out = new Map<string, number>();
+  for (let i = 0; i < jobIds.length; i += 300) {
+    const { data } = await supabase.from("time_entries").select("job_id, started_at, ended_at").in("job_id", jobIds.slice(i, i + 300)).not("ended_at", "is", null).is("archived_at", null);
+    for (const t of data ?? []) {
+      const m = (new Date(t.ended_at!).getTime() - new Date(t.started_at).getTime()) / 60_000;
+      out.set(t.job_id, (out.get(t.job_id) ?? 0) + Math.max(0, m));
+    }
+  }
+  return out;
 }
 
 /** Payroll for a pay period: per-person lines and the exceptions to look at first. */

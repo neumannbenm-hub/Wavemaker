@@ -46,7 +46,8 @@ export async function syncConnection(sql: Sql, log: Logger, connectionId: string
     // Stub bookings are laid out around a fixed "anchor" day so they don't shift every midnight.
     let anchor = await getSetting<string>(sql, "stub.anchor_date", "");
     if (conn.mode === "stub" && !anchor) {
-      anchor = new Date().toISOString().slice(0, 10);
+      // The company's calendar day (Eastern), not UTC: in the evening UTC is already tomorrow.
+      anchor = localDate(new Date(), "America/New_York");
       await sql(
         `insert into public.settings (key, value, description) values ('stub.anchor_date', $1::jsonb, 'Stub mode only: the day fake bookings are laid out around.')
          on conflict (key) do nothing`,

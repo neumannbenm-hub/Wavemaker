@@ -64,9 +64,14 @@ export default async function PayPeriodPage({ params }: { params: Promise<{ id: 
       <PageHeader back={{ href: "/workforce/payroll", label: "Payroll" }} eyebrow="Pay period" testId="period-title"
         title={`${fmt(period.starts_on)} – ${fmt(period.ends_on)}`}
         actions={!open ? (
-          <form action={`/workforce/payroll/${period.id}/export`} method="post">
-            <Button type="submit" data-testid="export-csv">Export CSV</Button>
-          </form>
+          <div className="flex flex-wrap gap-2">
+            <form action={`/workforce/payroll/${period.id}/export`} method="post">
+              <Button type="submit" data-testid="export-csv">Export CSV</Button>
+            </form>
+            <form action={`/workforce/payroll/${period.id}/hours`} method="post">
+              <Button type="submit" variant="secondary" data-testid="export-hours">Hours by day (CSV)</Button>
+            </form>
+          </div>
         ) : null}>
         <Badge tone={open ? "warn" : period.status === "exported" ? "good" : "info"}>{period.status}</Badge>
         {period.exported_at ? <span className="ml-2 text-sm text-muted">Last exported {new Date(period.exported_at).toLocaleString()}</span> : null}

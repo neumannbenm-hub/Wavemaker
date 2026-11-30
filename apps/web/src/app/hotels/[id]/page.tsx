@@ -34,7 +34,7 @@ export default async function RoomBoardPage({ params, searchParams }: { params: 
   return (
     <AppShell access={access}>
       <PageHeader back={{ href: "/hotels", label: "Hotels" }} eyebrow={dayLabel} title={`${board.hotel.name} · Room board`}
-        actions={<><LiveRefresh table="units" propertyId={id} />{manager ? <><LinkButton href={`/hotels/${id}/assign`} size="sm">Assign rooms</LinkButton><LinkButton href={`/hotels/${id}/settings`} variant="secondary" size="sm">Settings & rules</LinkButton><LinkButton href={`/hotels/${id}/quality`} variant="secondary" size="sm">Quality</LinkButton><LinkButton href={`/hotels/${id}/lost-found`} variant="secondary" size="sm">Lost & found</LinkButton><LinkButton href={`/hotels/${id}/setup`} variant="secondary" size="sm">Rooms & floors</LinkButton></> : null}</>} />
+        actions={<><LiveRefresh table="units" propertyId={id} />{manager ? <><LinkButton href={`/hotels/${id}/today`} size="sm">Today</LinkButton><LinkButton href={`/hotels/${id}/assign`} size="sm" variant="secondary">Assign rooms</LinkButton><LinkButton href={`/hotels/${id}/settings`} variant="secondary" size="sm">Settings & rules</LinkButton><LinkButton href={`/hotels/${id}/quality`} variant="secondary" size="sm">Quality</LinkButton><LinkButton href={`/hotels/${id}/lost-found`} variant="secondary" size="sm">Lost & found</LinkButton><LinkButton href={`/hotels/${id}/setup`} variant="secondary" size="sm">Rooms & floors</LinkButton></> : null}</>} />
 
       {decisions.length ? <div className="mb-5 space-y-3">{decisions.map((d) => <DecisionCard key={d.id} d={d} />)}</div> : null}
 

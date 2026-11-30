@@ -277,6 +277,23 @@ Screen" gives them an icon and lets it open full screen.
 6. Sign in as `maintenance1@sample.test`: **Maintenance** shows only their property's work orders; they
    can update and close them, add equipment and photos, but schedules are set by managers.
 
+### Demo script (5f: inventory, supervisor dashboard, labor and payroll)
+
+1. As the Owner: Hotels → Sample Hotel B → **Today**. Rooms by status, arriving guests whose room
+   isn't ready yet (red when the guest is due within the hour), each attendant's progress with minutes
+   to go against the time left in their shift ("behind pace" when they can't finish), rooms waiting for
+   inspection, rooms held by repairs and supplies running low. It updates live.
+2. **Supplies** (Properties → Sample Hotel B → Supplies): each item can say what one checkout clean and
+   one stayover use (fractions are fine: 0.5 = one every second room), its storage closet and its cost.
+   Every finished clean draws stock down by itself; a low item joins the hotel's own draft order, as
+   before. A recount replaces the estimate.
+3. **Labor** (from Today): minutes and labor cost per occupied room, supplies per occupied room, by day,
+   and each attendant's productivity against the room-type standards (100% = on standard; re-cleans count
+   as extra time). Set a target minutes per occupied room; days over it are highlighted.
+4. Payroll now pays hotel rooms by the time actually worked (pauses left out). An approved pay period has
+   a second export, **Hours by day (CSV)**: date, person, property and hours, for a payroll provider's
+   hours import (nothing is sent anywhere).
+
 ---
 
 ## Go-live checklist

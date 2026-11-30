@@ -1334,6 +1334,7 @@ export type Database = {
           shift_start: string;
           stayover_every_days: number;
           stayover_skip_dnd: boolean;
+          target_minutes_per_occupied_room: number | null;
           tasks_enabled: boolean;
           updated_at: string;
         };
@@ -1355,6 +1356,7 @@ export type Database = {
           shift_start?: string;
           stayover_every_days?: number;
           stayover_skip_dnd?: boolean;
+          target_minutes_per_occupied_room?: number | null;
           tasks_enabled?: boolean;
           updated_at?: string;
         };
@@ -1375,6 +1377,7 @@ export type Database = {
           shift_start?: string;
           stayover_every_days?: number;
           stayover_skip_dnd?: boolean;
+          target_minutes_per_occupied_room?: number | null;
           tasks_enabled?: boolean;
           updated_at?: string;
         };
@@ -3768,6 +3771,8 @@ export type Database = {
         Row: {
           archived_at: string | null;
           archived_by: string | null;
+          category: string;
+          cost_each: number | null;
           counted_at: string | null;
           counted_by: string | null;
           created_at: string;
@@ -3776,17 +3781,23 @@ export type Database = {
           name: string;
           on_hand: number;
           par_level: number;
+          per_departure: number;
+          per_stayover: number;
           property_id: string;
           reorder_at: number;
           source: string | null;
           storage_spot: string | null;
           unit: string;
           updated_at: string;
+          usage_carry: number;
+          zone_id: string | null;
         };
         ComputedFields: never;
         Insert: {
           archived_at?: string | null;
           archived_by?: string | null;
+          category?: string;
+          cost_each?: number | null;
           counted_at?: string | null;
           counted_by?: string | null;
           created_at?: string;
@@ -3795,16 +3806,22 @@ export type Database = {
           name: string;
           on_hand?: number;
           par_level: number;
+          per_departure?: number;
+          per_stayover?: number;
           property_id: string;
           reorder_at: number;
           source?: string | null;
           storage_spot?: string | null;
           unit?: string;
           updated_at?: string;
+          usage_carry?: number;
+          zone_id?: string | null;
         };
         Update: {
           archived_at?: string | null;
           archived_by?: string | null;
+          category?: string;
+          cost_each?: number | null;
           counted_at?: string | null;
           counted_by?: string | null;
           created_at?: string;
@@ -3813,12 +3830,16 @@ export type Database = {
           name?: string;
           on_hand?: number;
           par_level?: number;
+          per_departure?: number;
+          per_stayover?: number;
           property_id?: string;
           reorder_at?: number;
           source?: string | null;
           storage_spot?: string | null;
           unit?: string;
           updated_at?: string;
+          usage_carry?: number;
+          zone_id?: string | null;
         };
         Relationships: [
           {
@@ -3833,6 +3854,13 @@ export type Database = {
             columns: ["property_id"];
             isOneToOne: false;
             referencedRelation: "properties";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "supply_items_zone_id_fkey";
+            columns: ["zone_id"];
+            isOneToOne: false;
+            referencedRelation: "hotel_zones";
             referencedColumns: ["id"];
           },
         ];
@@ -3955,6 +3983,74 @@ export type Database = {
             columns: ["property_id"];
             isOneToOne: false;
             referencedRelation: "properties";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      supply_usage: {
+        Row: {
+          archived_at: string | null;
+          archived_by: string | null;
+          cost: number | null;
+          created_at: string;
+          id: string;
+          is_sample: boolean;
+          job_id: string;
+          property_id: string;
+          quantity: number;
+          supply_item_id: string;
+          updated_at: string;
+          used_on: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          archived_at?: string | null;
+          archived_by?: string | null;
+          cost?: number | null;
+          created_at?: string;
+          id?: string;
+          is_sample?: boolean;
+          job_id: string;
+          property_id: string;
+          quantity: number;
+          supply_item_id: string;
+          updated_at?: string;
+          used_on: string;
+        };
+        Update: {
+          archived_at?: string | null;
+          archived_by?: string | null;
+          cost?: number | null;
+          created_at?: string;
+          id?: string;
+          is_sample?: boolean;
+          job_id?: string;
+          property_id?: string;
+          quantity?: number;
+          supply_item_id?: string;
+          updated_at?: string;
+          used_on?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "supply_usage_job_id_fkey";
+            columns: ["job_id"];
+            isOneToOne: false;
+            referencedRelation: "jobs";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "supply_usage_property_id_fkey";
+            columns: ["property_id"];
+            isOneToOne: false;
+            referencedRelation: "properties";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "supply_usage_supply_item_id_fkey";
+            columns: ["supply_item_id"];
+            isOneToOne: false;
+            referencedRelation: "supply_items";
             referencedColumns: ["id"];
           },
         ];

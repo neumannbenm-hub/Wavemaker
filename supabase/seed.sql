@@ -222,3 +222,15 @@ insert into public.maintenance_plans (id, property_id, unit_id, asset_id, title,
    'Clean PTAC filter', 'Pull the filter, rinse, dry, refit. Check the drain.', 3, 'month', current_date + 5, 7, true),
   ('f3000000-0000-4000-8000-000000000002', 'd0000000-0000-4000-8000-000000000005', null, 'f2000000-0000-4000-8000-000000000003',
    'Descale ice machine', '', 6, 'month', current_date + 60, 7, true);
+
+-- Phase 5f: FAKE hotel supplies with what each clean uses (all editable).
+insert into public.supply_items (property_id, name, unit, category, zone_id, par_level, reorder_at, on_hand, per_departure, per_stayover, cost_each, storage_spot, is_sample)
+select 'd0000000-0000-4000-8000-000000000005', v.name, v.unit, v.category, z.id, v.par, v.reorder, v.on_hand, v.dep, v.stay, v.cost, v.spot, true
+from (values
+  ('Shampoo', 'bottles', 'amenity', 'Floor 1', 200, 60, 150, 2.0, 0.5, 0.60, 'Floor 1 closet'),
+  ('Body wash', 'bottles', 'amenity', 'Floor 1', 200, 60, 150, 2.0, 0.5, 0.60, 'Floor 1 closet'),
+  ('Toilet paper', 'rolls', 'paper', 'Floor 1', 300, 80, 240, 2.0, 1.0, 0.45, 'Floor 1 closet'),
+  ('Bath towels', 'towels', 'linen', 'Floor 2', 120, 40, 100, 4.0, 2.0, null, 'Floor 2 closet'),
+  ('Bathroom cleaner', 'bottles', 'cleaning', 'Floor 2', 24, 6, 20, 0.1, 0.05, 4.50, 'Floor 2 closet')
+) v(name, unit, category, zone, par, reorder, on_hand, dep, stay, cost, spot)
+join public.hotel_zones z on z.property_id = 'd0000000-0000-4000-8000-000000000005' and z.name = v.zone;

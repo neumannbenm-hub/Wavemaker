@@ -135,6 +135,21 @@ export async function saveInspectionSettings(_p: FormState, f: FormData): Promis
   return { status: "ok", message: "Saved. New inspections use these rules." };
 }
 
+/** The hotel's target for cleaning minutes per occupied room (empty = no target). */
+export async function saveLaborTarget(_p: FormState, f: FormData): Promise<FormState> {
+  await requireAccess();
+  const p = z.object({
+    property_id: z.uuid(),
+    target: z.union([z.coerce.number().min(1).max(600), z.literal("")]).transform((v) => (v === "" ? null : v)),
+  }).safeParse({ property_id: g(f, "property_id"), target: g(f, "target") });
+  if (!p.success) return { status: "error", message: "Enter minutes between 1 and 600, or leave it empty." };
+  const supabase = await createSupabaseServerClient();
+  const { error } = await supabase.from("hotel_settings").upsert({ property_id: p.data.property_id, target_minutes_per_occupied_room: p.data.target }, { onConflict: "property_id" });
+  if (error) return { status: "error", message: "Only the Owner or this hotel's GM can change the target." };
+  revalidatePath(`/hotels/${p.data.property_id}/labor`);
+  return { status: "ok", message: "Saved." };
+}
+
 export async function saveTaskRule(_p: FormState, f: FormData): Promise<FormState> {
   await requireAccess();
   const p = z.object({

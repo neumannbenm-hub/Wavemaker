@@ -63,4 +63,11 @@ test("labor cost per property reconciles with completed jobs × rates, and payro
   expect(csv.split("\r\n")[0]).toBe("Period start,Period end,Person,Email,Employment type,Jobs,Hours,Pay (USD)");
   expect(csv).toContain("Test Cleaner 1,cleaner1@sample.test,contractor,1,3.25,110.00");
   expect(csv).toContain("Test Maintenance Tech 1,maintenance1@sample.test,employee,1,2,64.00");
+
+  // Hours by person and day, for a payroll provider's hours import (the same approved jobs).
+  const hours = page.waitForEvent("download");
+  await page.getByTestId("export-hours").click();
+  const byDay = await readFile(await (await hours).path(), "utf8");
+  expect(byDay.split("\r\n")[0]).toBe("Date,Person,Email,Employment type,Property,Hours,Jobs,Jobs with estimated time");
+  expect(byDay).toMatch(/,Test Maintenance Tech 1,maintenance1@sample\.test,employee,Sample Dune House,2,1,0/);
 });

@@ -303,6 +303,7 @@ export interface WorkedJob {
   checkedInAt: Date | null;
   checkedOutAt: Date | null;
   payAmount: number | null; // a fixed amount set on the job overrides rates
+  workedMinutes?: number | null; // time on task from start/pause/finish (hotel rooms); preferred when present
 }
 
 export interface JobPay {
@@ -318,7 +319,9 @@ const round2 = (n: number) => Math.round(n * 100) / 100;
 
 /** Hours worked and pay for one completed job. */
 export function jobPay(job: WorkedJob, rates: PayRate[]): JobPay {
-  const actual = job.checkedInAt && job.checkedOutAt ? Math.max(0, Math.round((job.checkedOutAt.getTime() - job.checkedInAt.getTime()) / 60_000)) : null;
+  const span = job.checkedInAt && job.checkedOutAt ? Math.max(0, Math.round((job.checkedOutAt.getTime() - job.checkedInAt.getTime()) / 60_000)) : null;
+  // Time actually worked (pauses left out) beats the start-to-finish span.
+  const actual = typeof job.workedMinutes === "number" ? Math.max(0, Math.round(job.workedMinutes)) : span;
   const minutes = actual ?? job.estimatedMinutes;
   const base = { jobId: job.id, minutes, minutesSource: actual === null ? "estimated" as const : "actual" as const };
   if (job.payAmount !== null) return { ...base, amount: round2(job.payAmount), basis: "job_amount", rateId: null };
@@ -391,4 +394,22 @@ export function toCsv(rows: (string | number | null)[][]): string {
     return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
   };
   return rows.map((r) => r.map(cell).join(",")).join("\r\n") + "\r\n";
+}
+
+export interface HoursRow { personId: string; day: string; propertyId: string; minutes: number; jobs: number; estimated: number }
+
+/** Hours by person, day and property (for a payroll provider's hours import). "estimated" counts jobs without real times. */
+export function hoursByDay(jobs: WorkedJob[], rates: PayRate[]): HoursRow[] {
+  const rows = new Map<string, HoursRow>();
+  for (const j of jobs) {
+    if (!j.personId) continue;
+    const pay = jobPay(j, rates);
+    const k = `${j.personId}|${j.day}|${j.propertyId}`;
+    const r = rows.get(k) ?? { personId: j.personId, day: j.day, propertyId: j.propertyId, minutes: 0, jobs: 0, estimated: 0 };
+    r.minutes += pay.minutes;
+    r.jobs += 1;
+    if (pay.minutesSource === "estimated") r.estimated += 1;
+    rows.set(k, r);
+  }
+  return [...rows.values()].sort((a, b) => a.personId.localeCompare(b.personId) || a.day.localeCompare(b.day) || a.propertyId.localeCompare(b.propertyId));
 }

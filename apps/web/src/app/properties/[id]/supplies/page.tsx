@@ -3,7 +3,7 @@ import { AppShell } from "@/components/app-shell";
 import { ActionForm } from "@/components/action-form";
 import { DecisionCard } from "@/components/decision-card";
 import { PropertyTabs } from "@/components/property-tabs";
-import { Badge, Card, EmptyState, Field, Input, Notice, PageHeader, type Tone } from "@/components/ui";
+import { Badge, Card, EmptyState, Field, Input, Notice, PageHeader, Select, type Tone } from "@/components/ui";
 import { isManager, requireAccess } from "@/lib/access";
 import { decisionsFor } from "@/lib/server/decision-views";
 import { requestDecision } from "@/lib/server/decisions";
@@ -20,14 +20,17 @@ export default async function PropertySuppliesPage({ params }: { params: Promise
   const { id } = await params;
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound();
   const supabase = await createSupabaseServerClient();
-  const { data: property } = await supabase.from("properties").select("id, name, status").eq("id", id).maybeSingle();
+  const { data: property } = await supabase.from("properties").select("id, name, status, business_unit").eq("id", id).maybeSingle();
   if (!property) notFound();
   const manager = isManager(access);
-  const [{ data: items }, { data: orders }] = await Promise.all([
+  const hotel = property.business_unit === "hotel";
+  const [{ data: items }, { data: orders }, { data: zones }] = await Promise.all([
     supabase.from("supply_items").select("*").eq("property_id", id).is("archived_at", null).order("name"),
     manager ? supabase.from("supply_orders").select("id, status, created_at, approved_at, ordered_at, received_at, supply_order_lines(id, name, unit, quantity, archived_at)")
       .eq("property_id", id).is("archived_at", null).order("created_at", { ascending: false }).limit(10) : Promise.resolve({ data: [] }),
+    hotel ? supabase.from("hotel_zones").select("id, name").eq("property_id", id).is("archived_at", null).order("sort") : Promise.resolve({ data: [] }),
   ]);
+  const zoneName = new Map((zones ?? []).map((z) => [z.id, z.name]));
   const lines = (o: NonNullable<typeof orders>[number]) => (o.supply_order_lines ?? []).filter((l) => !l.archived_at);
   const active = (orders ?? []).filter((o) => ["draft", "approved", "ordered"].includes(o.status) && lines(o).length > 0);
   const history = (orders ?? []).filter((o) => ["received", "cancelled"].includes(o.status)).slice(0, 5);
@@ -86,13 +89,19 @@ export default async function PropertySuppliesPage({ params }: { params: Promise
         {(items ?? []).length ? (
           <div className="overflow-x-auto border-t border-line">
             <table className="data" data-testid="supply-items">
-              <thead><tr><th>Item</th><th>Where</th><th className="text-right">Par</th><th className="text-right">Reorder at</th><th>On hand</th></tr></thead>
+              <thead><tr><th>Item</th><th>Where</th>{hotel ? <th>Used per clean</th> : null}<th className="text-right">Par</th><th className="text-right">Reorder at</th><th>On hand</th></tr></thead>
               <tbody>
                 {(items ?? []).map((i) => (
                   <tr key={i.id} data-testid={`supply-${i.name}`}>
                     <td><span className="font-semibold">{i.name}</span> <span className="text-muted">({i.unit})</span>{i.on_hand <= i.reorder_at ? <Badge tone="bad" className="ml-2">low</Badge> : null}
-                      {i.source ? <span className="block text-xs text-muted">{i.source}</span> : null}</td>
-                    <td className="text-sm text-muted">{i.storage_spot ?? "—"}</td>
+                      {i.source ? <span className="block text-xs text-muted">{i.source}</span> : null}
+                      {manager ? (
+                        <details className="mt-1"><summary className="cursor-pointer text-xs font-semibold text-accent">Edit</summary>
+                          <div className="mt-2 w-[min(42rem,80vw)]"><SupplyItemForm propertyId={id} hotel={hotel} zones={zones ?? []} values={i} /></div>
+                        </details>
+                      ) : null}</td>
+                    <td className="text-sm text-muted">{[i.zone_id ? zoneName.get(i.zone_id) : null, i.storage_spot].filter(Boolean).join(" · ") || "—"}</td>
+                    {hotel ? <td className="text-sm" data-testid={`usage-${i.name}`}>{Number(i.per_departure) || Number(i.per_stayover) ? `${Number(i.per_departure)} checkout · ${Number(i.per_stayover)} stayover` : <span className="text-muted">—</span>}</td> : null}
                     <td className="text-right">{i.par_level}</td>
                     <td className="text-right">{i.reorder_at}</td>
                     <td>
@@ -112,17 +121,7 @@ export default async function PropertySuppliesPage({ params }: { params: Promise
 
       {manager && property.status === "active" ? (
         <Card title="Add an item" tone="cream" className="mt-5 max-w-3xl">
-          <ActionForm action={saveSupplyItem} submitLabel="Add item" testId="supply-item-form">
-            <input type="hidden" name="property_id" value={id} />
-            <div className="grid gap-3 sm:grid-cols-4">
-              <Field label="Item" className="sm:col-span-2"><Input name="name" required maxLength={120} placeholder="e.g. Toilet paper" /></Field>
-              <Field label="Unit"><Input name="unit" defaultValue="each" maxLength={40} /></Field>
-              <Field label="Where it's kept"><Input name="storage_spot" maxLength={120} /></Field>
-              <Field label="Par level" hint="How many to keep."><Input name="par_level" type="number" min={0} required /></Field>
-              <Field label="Reorder at" hint="Order when this low."><Input name="reorder_at" type="number" min={0} required /></Field>
-              <Field label="Usually bought at" className="sm:col-span-2"><Input name="source" maxLength={300} placeholder="Store name or link" /></Field>
-            </div>
-          </ActionForm>
+          <SupplyItemForm propertyId={id} hotel={hotel} zones={zones ?? []} testId="supply-item-form" />
         </Card>
       ) : null}
 
@@ -146,6 +145,37 @@ function StatusButton({ orderId, propertyId, status, label, secondary }: { order
   return (
     <ActionForm action={setOrderStatus} submitLabel={label} variant={secondary ? "secondary" : "primary"} className="!space-y-0">
       <input type="hidden" name="order_id" value={orderId} /><input type="hidden" name="property_id" value={propertyId} /><input type="hidden" name="status" value={status} />
+    </ActionForm>
+  );
+}
+
+interface ItemValues { id?: string; name?: string; unit?: string; storage_spot?: string | null; par_level?: number; reorder_at?: number; source?: string | null;
+  category?: string; zone_id?: string | null; per_departure?: number | string; per_stayover?: number | string; cost_each?: number | string | null }
+
+/** Add or edit a supply item. Hotels also set the storage closet and what each clean uses (stock then counts down by itself). */
+function SupplyItemForm({ propertyId, hotel, zones, values = {}, testId }: { propertyId: string; hotel: boolean; zones: { id: string; name: string }[]; values?: ItemValues; testId?: string }) {
+  return (
+    <ActionForm action={saveSupplyItem} submitLabel={values.id ? "Save" : "Add item"} testId={testId}>
+      <input type="hidden" name="property_id" value={propertyId} />
+      {values.id ? <input type="hidden" name="id" value={values.id} /> : null}
+      <div className="grid gap-3 sm:grid-cols-4">
+        <Field label="Item" className="sm:col-span-2"><Input name="name" required maxLength={120} placeholder="e.g. Toilet paper" defaultValue={values.name ?? ""} /></Field>
+        <Field label="Unit"><Input name="unit" defaultValue={values.unit ?? "each"} maxLength={40} /></Field>
+        <Field label="Kind"><Select name="category" defaultValue={values.category ?? "other"} className="w-full">
+          <option value="amenity">Guest amenity</option><option value="linen">Linen</option><option value="paper">Paper</option><option value="cleaning">Cleaning</option><option value="other">Other</option></Select></Field>
+        {hotel && zones.length ? <Field label="Storage closet"><Select name="zone_id" defaultValue={values.zone_id ?? ""} className="w-full"><option value="">None</option>{zones.map((z) => <option key={z.id} value={z.id}>{z.name}</option>)}</Select></Field> : null}
+        <Field label="Where it's kept"><Input name="storage_spot" maxLength={120} defaultValue={values.storage_spot ?? ""} /></Field>
+        <Field label="Par level" hint="How many to keep."><Input name="par_level" type="number" min={0} required defaultValue={values.par_level ?? ""} /></Field>
+        <Field label="Reorder at" hint="Order when this low."><Input name="reorder_at" type="number" min={0} required defaultValue={values.reorder_at ?? ""} /></Field>
+        {hotel ? (
+          <>
+            <Field label="Used per checkout clean" hint="Fractions are fine (0.5 = one every 2 rooms)."><Input name="per_departure" type="number" min={0} max={1000} step={0.05} defaultValue={String(values.per_departure ?? 0)} /></Field>
+            <Field label="Used per stayover"><Input name="per_stayover" type="number" min={0} max={1000} step={0.05} defaultValue={String(values.per_stayover ?? 0)} /></Field>
+          </>
+        ) : null}
+        <Field label="Cost each ($)"><Input name="cost_each" type="number" min={0} step={0.01} defaultValue={values.cost_each === null || values.cost_each === undefined ? "" : String(values.cost_each)} /></Field>
+        <Field label="Usually bought at" className="sm:col-span-2"><Input name="source" maxLength={300} placeholder="Store name or link" defaultValue={values.source ?? ""} /></Field>
+      </div>
     </ActionForm>
   );
 }
