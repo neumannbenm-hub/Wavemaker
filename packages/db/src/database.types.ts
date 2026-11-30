@@ -1240,6 +1240,186 @@ export type Database = {
           },
         ];
       };
+      guest_request_types: {
+        Row: {
+          active: boolean;
+          archived_at: string | null;
+          archived_by: string | null;
+          created_at: string;
+          due_minutes: number;
+          id: string;
+          is_sample: boolean;
+          name: string;
+          name_i18n: NonNullable<Json>;
+          property_id: string | null;
+          routes_to: string;
+          sort: number;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          active?: boolean;
+          archived_at?: string | null;
+          archived_by?: string | null;
+          created_at?: string;
+          due_minutes: number;
+          id?: string;
+          is_sample?: boolean;
+          name: string;
+          name_i18n?: NonNullable<Json>;
+          property_id?: string | null;
+          routes_to: string;
+          sort?: number;
+          updated_at?: string;
+        };
+        Update: {
+          active?: boolean;
+          archived_at?: string | null;
+          archived_by?: string | null;
+          created_at?: string;
+          due_minutes?: number;
+          id?: string;
+          is_sample?: boolean;
+          name?: string;
+          name_i18n?: NonNullable<Json>;
+          property_id?: string | null;
+          routes_to?: string;
+          sort?: number;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "guest_request_types_property_id_fkey";
+            columns: ["property_id"];
+            isOneToOne: false;
+            referencedRelation: "properties";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      guest_requests: {
+        Row: {
+          archived_at: string | null;
+          archived_by: string | null;
+          assignee_person_id: string | null;
+          created_at: string;
+          created_by: string | null;
+          details: string;
+          done_at: string | null;
+          done_by: string | null;
+          due_at: string;
+          id: string;
+          is_sample: boolean;
+          priority: string;
+          property_id: string;
+          routes_to: string;
+          source: string;
+          started_at: string | null;
+          status: string;
+          type_id: string;
+          unit_id: string;
+          updated_at: string;
+          work_order_id: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          archived_at?: string | null;
+          archived_by?: string | null;
+          assignee_person_id?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          details?: string;
+          done_at?: string | null;
+          done_by?: string | null;
+          due_at: string;
+          id?: string;
+          is_sample?: boolean;
+          priority?: string;
+          property_id: string;
+          routes_to: string;
+          source?: string;
+          started_at?: string | null;
+          status?: string;
+          type_id: string;
+          unit_id: string;
+          updated_at?: string;
+          work_order_id?: string | null;
+        };
+        Update: {
+          archived_at?: string | null;
+          archived_by?: string | null;
+          assignee_person_id?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          details?: string;
+          done_at?: string | null;
+          done_by?: string | null;
+          due_at?: string;
+          id?: string;
+          is_sample?: boolean;
+          priority?: string;
+          property_id?: string;
+          routes_to?: string;
+          source?: string;
+          started_at?: string | null;
+          status?: string;
+          type_id?: string;
+          unit_id?: string;
+          updated_at?: string;
+          work_order_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "guest_requests_assignee_person_id_fkey";
+            columns: ["assignee_person_id"];
+            isOneToOne: false;
+            referencedRelation: "people";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "guest_requests_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "people";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "guest_requests_done_by_fkey";
+            columns: ["done_by"];
+            isOneToOne: false;
+            referencedRelation: "people";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "guest_requests_property_id_fkey";
+            columns: ["property_id"];
+            isOneToOne: false;
+            referencedRelation: "properties";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "guest_requests_type_id_fkey";
+            columns: ["type_id"];
+            isOneToOne: false;
+            referencedRelation: "guest_request_types";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "guest_requests_unit_id_fkey";
+            columns: ["unit_id"];
+            isOneToOne: false;
+            referencedRelation: "units";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "guest_requests_work_order_id_fkey";
+            columns: ["work_order_id"];
+            isOneToOne: false;
+            referencedRelation: "items";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       hiring_needs: {
         Row: {
           archived_at: string | null;
@@ -1321,6 +1501,7 @@ export type Database = {
           archived_at: string | null;
           archived_by: string | null;
           created_at: string;
+          go_live_on: string | null;
           id: string;
           inspect_arrivals: boolean;
           inspection_pass_score: number;
@@ -1343,6 +1524,7 @@ export type Database = {
           archived_at?: string | null;
           archived_by?: string | null;
           created_at?: string;
+          go_live_on?: string | null;
           id?: string;
           inspect_arrivals?: boolean;
           inspection_pass_score?: number;
@@ -1364,6 +1546,7 @@ export type Database = {
           archived_at?: string | null;
           archived_by?: string | null;
           created_at?: string;
+          go_live_on?: string | null;
           id?: string;
           inspect_arrivals?: boolean;
           inspection_pass_score?: number;
@@ -3481,6 +3664,64 @@ export type Database = {
           },
         ];
       };
+      rollout_steps: {
+        Row: {
+          archived_at: string | null;
+          archived_by: string | null;
+          created_at: string;
+          done_at: string | null;
+          done_by: string | null;
+          id: string;
+          is_sample: boolean;
+          note: string;
+          property_id: string;
+          step_key: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          archived_at?: string | null;
+          archived_by?: string | null;
+          created_at?: string;
+          done_at?: string | null;
+          done_by?: string | null;
+          id?: string;
+          is_sample?: boolean;
+          note?: string;
+          property_id: string;
+          step_key: string;
+          updated_at?: string;
+        };
+        Update: {
+          archived_at?: string | null;
+          archived_by?: string | null;
+          created_at?: string;
+          done_at?: string | null;
+          done_by?: string | null;
+          id?: string;
+          is_sample?: boolean;
+          note?: string;
+          property_id?: string;
+          step_key?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "rollout_steps_done_by_fkey";
+            columns: ["done_by"];
+            isOneToOne: false;
+            referencedRelation: "people";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "rollout_steps_property_id_fkey";
+            columns: ["property_id"];
+            isOneToOne: false;
+            referencedRelation: "properties";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       room_status_history: {
         Row: {
           archived_at: string | null;
@@ -4624,6 +4865,16 @@ export type Database = {
       job_check_in: { Args: { p_job: string }; Returns: undefined };
       job_check_out: { Args: { p_job: string }; Returns: undefined };
       job_minutes_worked: { Args: { p_job: string }; Returns: number };
+      log_guest_request: {
+        Args: {
+          p_details?: string;
+          p_source?: string;
+          p_type: string;
+          p_unit: string;
+          p_urgent?: boolean;
+        };
+        Returns: string;
+      };
       mark_pay_period_exported: {
         Args: { p_period: string };
         Returns: undefined;
@@ -4724,6 +4975,10 @@ export type Database = {
           p_outcome_amount?: number;
           p_status: string;
         };
+        Returns: undefined;
+      };
+      set_guest_request_status: {
+        Args: { p_request: string; p_status: string };
         Returns: undefined;
       };
       set_my_language: { Args: { p_language: string }; Returns: undefined };

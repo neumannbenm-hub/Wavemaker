@@ -112,6 +112,9 @@
     "inspectBlocked": "Marque cada punto Bien o Mal y añada cada foto requerida primero.",
     "failCount": "{count, plural, one {# punto falla} other {# puntos fallan}}: la habitación vuelve a limpiarse.",
     "inspectionDone": "Inspección terminada. La puntuación está en la página de calidad.",
-    "takeInspection": "Tomar esta inspección"
+    "takeInspection": "Tomar esta inspección",
+    "requestsTitle": "Pedidos de huéspedes",
+    "requestDue": "Para las {time}",
+    "requestDone": "Hecho"
   }
 }

@@ -112,6 +112,9 @@
     "inspectBlocked": "Mark every item Pass or Fail and add every required photo first.",
     "failCount": "{count, plural, one {# item fails} other {# items fail}}: the room goes back for a re-clean.",
     "inspectionDone": "Inspection finished. The score is on the quality page.",
-    "takeInspection": "Take this inspection"
+    "takeInspection": "Take this inspection",
+    "requestsTitle": "Guest requests",
+    "requestDue": "Due by {time}",
+    "requestDone": "Done"
   }
 }

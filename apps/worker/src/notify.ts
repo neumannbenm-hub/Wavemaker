@@ -63,8 +63,20 @@ export async function deliverAlert(sql: Sql, log: Logger, providers: { live: Pro
   const holdUntil = up ? quietHoursEnd(new Date(), up.timezone, up.quiet_hours_start, up.quiet_hours_end) : null;
   const held = holdUntil && !(urgent && up?.allow_urgent_during_quiet_hours);
 
+  // Someone who hasn't opted in to texts is skipped at once, quiet hours or not (nothing is held for them).
+  const [consent] = channels.includes("sms") ? await sql<{ status: string }>(`select status from public.sms_consents where person_id = $1`, [alert.personId]) : [];
+  const smsAllowed = consent?.status === "opted_in";
+
   const results: Record<string, string> = {};
   for (const channel of channels) {
+    if (channel === "sms" && !smsAllowed) {
+      await sql(
+        `insert into public.notifications (person_id, alert_type, channel, title, link_path, decision_id, status, send_after)
+         values ($1, $2, 'sms', $3, $4, $5, 'skipped_opted_out', now())`,
+        [alert.personId, alert.alertType, alert.title, alert.linkPath, alert.decisionId ?? null]);
+      results[channel] = "skipped_opted_out";
+      continue;
+    }
     const [row] = await sql<{ id: string }>(
       `insert into public.notifications (person_id, alert_type, channel, title, link_path, decision_id, status, send_after)
        values ($1, $2, $3, $4, $5, $6, $7, $8) returning id`,

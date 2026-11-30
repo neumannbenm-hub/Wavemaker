@@ -29,11 +29,13 @@ export default async function HotelTodayPage({ params }: { params: Promise<{ id:
         description={`Where housekeeping stands right now. Shift ends ${time(d.shiftEnd)}.`}
         actions={<><LiveRefresh table="jobs" propertyId={id} /><LinkButton href={`/hotels/${id}/assign`} size="sm">Assign rooms</LinkButton><LinkButton href={`/hotels/${id}/labor`} size="sm" variant="secondary">Labor</LinkButton></>} />
 
-      <div className="mb-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-5" data-testid="today-stats">
+      <div className="mb-5 grid gap-3 sm:grid-cols-3 lg:grid-cols-6" data-testid="today-stats">
         <StatTile label="Rooms done" value={`${d.tasksDone} / ${d.tasksTotal}`} testId="today-done" />
         <StatTile label="Arrivals not ready" value={p.arrivalsNotReady.length} tone={p.arrivalsNotReady.some((a) => a.minutesUntil < 60) ? "bad" : p.arrivalsNotReady.length ? "warn" : "default"} testId="today-not-ready" />
         <StatTile label="Behind pace" value={behind} tone={behind ? "warn" : "default"} hint={p.unassigned ? `${p.unassigned} room${p.unassigned === 1 ? "" : "s"} not assigned` : undefined} testId="today-behind" />
         <StatTile label="Waiting for inspection" value={d.inspectionsWaiting} href={`/hotels/${id}/quality`} hint={d.recleansOpen ? `${d.recleansOpen} re-clean${d.recleansOpen === 1 ? "" : "s"} open` : undefined} />
+        <StatTile label="Guest requests open" value={d.requestsOpen} href={`/hotels/${id}/requests`} tone={d.requestsOverdue ? "bad" : "default"}
+          hint={d.requestsOverdue ? `${d.requestsOverdue} overdue` : undefined} testId="today-requests" />
         <StatTile label="Rooms held by repairs" value={d.roomsHeld.length} href="/maintenance" tone={d.roomsHeld.length ? "warn" : "default"} />
       </div>
 

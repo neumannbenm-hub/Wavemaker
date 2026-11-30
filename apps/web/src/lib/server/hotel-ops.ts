@@ -26,6 +26,7 @@ export async function loadToday(supabase: Db, propertyId: string, now: Date) {
     supabase.from("items").select("id, title, unit_id").eq("property_id", propertyId).eq("type", "work_order").eq("blocks_room", true).in("status", OPEN).is("archived_at", null),
     supabase.from("supply_items").select("id, name, on_hand, reorder_at, unit").eq("property_id", propertyId).is("archived_at", null),
   ]);
+  const { data: asks } = await supabase.from("guest_requests").select("due_at").eq("property_id", propertyId).in("status", ["open", "in_progress"]).is("archived_at", null);
   const ids = (tasks ?? []).map((t) => t.id);
   const [worked, { data: open }] = await Promise.all([
     workedMinutesByJob(supabase, ids),
@@ -62,15 +63,20 @@ export async function loadToday(supabase: Db, propertyId: string, now: Date) {
     recleansOpen: (tasks ?? []).filter((t) => t.task_type === "reclean" && !["completed", "cancelled"].includes(t.status)).length,
     inspectionsWaiting: (inspections ?? []).length,
     roomsHeld: (holding ?? []).map((h) => ({ id: h.id, title: h.title, room: roomName.get(h.unit_id ?? "") ?? "" })),
+    requestsOpen: (asks ?? []).length,
+    requestsOverdue: (asks ?? []).filter((a) => new Date(a.due_at) < now).length,
     lowStock: (low ?? []).filter((s) => s.on_hand <= s.reorder_at).map((s) => ({ id: s.id, name: s.name, onHand: s.on_hand, unit: s.unit })),
   };
 }
 
-/** Labor and supply cost per occupied room, and each attendant against the standards, for [from, to]. */
-export async function loadLabor(supabase: Db, propertyId: string, from: string, days: number) {
+/** Labor and supply cost per occupied room, and each attendant against the standards, for the `days` hotel days ending today. */
+export async function loadLabor(supabase: Db, propertyId: string, days: number, now: Date) {
   const { data: hotel } = await supabase.from("properties").select("id, name, timezone").eq("id", propertyId).maybeSingle();
   if (!hotel) return null;
   const tz = hotel.timezone ?? "America/New_York";
+  // The hotel's own calendar day, not UTC (in the evening UTC is already tomorrow).
+  const today = localDate(now, tz);
+  const from = new Date(Date.parse(`${today}T12:00:00Z`) - (days - 1) * 86400_000).toISOString().slice(0, 10);
   const range = dayRange(from, days);
   const to = range.at(-1)!;
   const start = zonedTimeToUtc(from, "00:00", tz);

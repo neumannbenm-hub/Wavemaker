@@ -5,7 +5,7 @@ import { Card, EmptyState, Field, Input, Notice, PageHeader, Segmented, StatTile
 import { requireManager } from "@/lib/access";
 import { loadLabor } from "@/lib/server/hotel-ops";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import { dateFromNow } from "@/lib/when";
+import { fromNow } from "@/lib/when";
 import { saveLaborTarget } from "../../actions";
 
 const RANGES = [7, 30] as const;
@@ -19,7 +19,7 @@ export default async function HotelLaborPage({ params, searchParams }: { params:
   const wanted = (await searchParams).days;
   const days = RANGES.find((d) => String(d) === wanted) ?? 7;
   const supabase = await createSupabaseServerClient();
-  const l = await loadLabor(supabase, id, dateFromNow(-(days - 1)), days);
+  const l = await loadLabor(supabase, id, days, fromNow(0));
   if (!l) notFound();
   const over = (m: number | null) => l.target !== null && m !== null && m > l.target;
 

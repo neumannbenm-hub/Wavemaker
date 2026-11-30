@@ -294,6 +294,24 @@ Screen" gives them an icon and lets it open full screen.
    a second export, **Hours by day (CSV)**: date, person, property and hours, for a payroll provider's
    hours import (nothing is sent anywhere).
 
+### Demo script (5g: guest requests, reports, go-live)
+
+1. Hotels → Sample Hotel B → **Guest requests** (front desk and supervisors). Log a request on a room:
+   *Extra towels* goes to the attendant who has that room today and shows on their phone (My rooms →
+   Guest requests → **Done**); *Room too hot or cold* opens a work order on the room, and closing the work
+   order closes the request. Each type has a due time (e.g. 20 minutes); urgent ones are due within 15.
+   Overdue requests show in red, here and on **Today**. Nothing is sent to the guest.
+2. Supervisors can make the hotel's own list of request types (English and Spanish), choose who
+   handles each (housekeeping, maintenance or the front desk) and how soon it's due.
+3. **Reports**: the last 7 or 30 days of housekeeping (minutes and cost per occupied room), quality (pass
+   rate, re-cleans), maintenance (opened, closed, time to close, cost), guest requests (on time, by type),
+   supplies and each attendant's productivity. **Download (CSV)** gives the same numbers as a spreadsheet.
+4. **Go-live**: the checklist for running a hotel on the app. Most steps are checked from the setup (rooms
+   with type and floor, a time standard for every room type, attendants with their own login, a
+   supervisor, the booking system connected and no sample rooms left); a supervisor confirms the rest
+   (staff shown the app, a trial day, a paper fallback). Set the go-live date. The sample hotel shows
+   "Not ready yet" because it runs on sample data, which is right.
+
 ---
 
 ## Go-live checklist
