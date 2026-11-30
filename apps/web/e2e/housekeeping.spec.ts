@@ -37,14 +37,21 @@ test("room tasks are created from bookings for the pilot only, follow editable s
   await form.getByRole("button", { name: "Save" }).click();
   await expect(form.getByRole("status")).toContainText("Saved");
 
-  // A late checkout re-times its clean.
-  const [dep] = await sql<{ id: string; reservation: string; start: string }>(
-    `select j.id, r.id as reservation, j.window_start::text as start from public.jobs j join public.reservations r on r.external_id = substr(j.task_key, 5)
-     where j.property_id = $1 and j.task_type = 'departure' and j.status <> 'cancelled' order by j.window_start limit 1`, [WARREN]);
-  await sql(`update public.reservations set check_out_time = '13:30' where id = $1`, [dep!.reservation]);
+  // A late checkout re-times its clean. (The test uses its own booking: the timed sync rewrites the
+  // sample booking system's stays, as a real sync would, so editing one of those could be undone mid-test.)
+  const ext = `TEST-RETIME-${Date.now()}`;
+  await sql(`insert into public.reservations (property_id, unit_id, system, external_id, check_in, check_out, status, guest_name, is_sample)
+    values ($1, (select id from public.units where property_id = $1 and name = '201'), 'mews', $2,
+      (now() at time zone 'America/New_York')::date - 1, (now() at time zone 'America/New_York')::date, 'booked', 'Sample Guest Retime', true)`, [WARREN, ext]);
+  await runQueue("hk.plan", { propertyId: WARREN });
+  const [dep] = (await waitForSql(`select id from public.jobs where property_id = $1 and task_key = $2`, [WARREN, `dep:${ext}`])) as { id: string }[];
+  await sql(`update public.reservations set check_out_time = '13:30' where external_id = $1`, [ext]);
   await runQueue("hk.plan", { propertyId: WARREN });
   const [moved] = await sql<{ local: string }>(`select to_char(window_start at time zone 'America/New_York', 'HH24:MI') as local from public.jobs where id = $1`, [dep!.id]);
   expect(moved!.local).toBe("13:30");
+  // Done with it: the stay is canceled, so its clean drops off today's board.
+  await sql(`update public.reservations set status = 'canceled' where external_id = $1`, [ext]);
+  await runQueue("hk.plan", { propertyId: WARREN });
 
   // A room move creates the clean for the room the guest left.
   const [stay] = await sql<{ external_id: string; unit_id: string }>(
