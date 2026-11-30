@@ -104,3 +104,4 @@ One line per decision. Newest at the bottom.
 - 2026-11-30 — Not done: shift clock-in/out for hourly staff. It's a new kind of staff record, so it waits for Ben's decision.
 - 2026-11-30 — Fixed: sample bookings were laid out around the UTC date, so between 7 PM and midnight Eastern "today" was already tomorrow and the housekeeping tests failed. The anchor day is now the Eastern calendar day.
 - 2026-11-30 — Fixed a flaky test: the late-checkout test edited a sample booking that the timed sync rewrites every few minutes (the booking system wins, as it should), so it sometimes saw the old time. It now uses its own test booking.
+- 2026-11-30 — Shift clock-in/out for hourly staff is done in Gusto (Ben's decision), not in this app. The app keeps time on task (per room) for labor and productivity reports. Later, with live connections, Gusto's hours can be read (read-only, behind its switch) to compare paid hours with time on task.
