@@ -1,7 +1,9 @@
 "use client";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
-import { Badge, Button, Card, Field, Input, Notice, Textarea } from "@/components/ui";
+import { Badge, Button, Field, Input, Notice, Textarea } from "@/components/ui";
+import { Icon } from "@/components/shell/icons";
+import { ProgressBar, StatePill, type WorkState } from "@/components/staff-ui";
 import { addOp, listConflicts, listOps, onOutboxChange, type Op } from "@/lib/field-outbox";
 import { enqueueUpload, listPending, type PendingUpload } from "@/lib/upload-queue";
 
@@ -82,40 +84,39 @@ export function RoomTask({ job, items }: { job: RoomJob; items: RoomItem[] }) {
   const fails = items.filter((i) => view.values.get(i.runItemId) === "fail").length;
 
   const sections = [...new Set(items.map((i) => i.section))];
+  const state: WorkState = done ? "done" : started ? (view.working ? "working" : "paused") : "todo";
   const statusLabel = done ? t("status_completed") : started ? (view.working ? t("status_in_progress") : t("status_paused")) : t("status_scheduled");
+  const doneItems = items.filter((i) => view.checked.get(i.runItemId)).length;
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-wrap items-center gap-2">
-        <span data-testid="room-task-status"><Badge tone={done ? "good" : started ? (view.working ? "violet" : "warn") : "neutral"} className="text-sm">{statusLabel}</Badge></span>
-        {job.minutesWorked ? <span className="text-sm text-muted">{t("workedMinutes", { minutes: job.minutesWorked })}</span> : null}
-      </div>
       {done ? <Notice>{job.inspection ? t("inspectionDone") : t("doneMessage")}</Notice> : null}
 
-      {can ? (
-        <div className="flex flex-wrap gap-2" data-testid="room-task-actions">
-          {!started ? <Button size="lg" className="min-w-40" onClick={() => void addOp(job.id, "start")}>{t("start")}</Button> : null}
-          {started && view.working ? <Button size="lg" variant="secondary" onClick={() => void addOp(job.id, "pause")}>{t("pause")}</Button> : null}
-          {started && !view.working ? <Button size="lg" variant="secondary" onClick={() => void addOp(job.id, "start")}>{t("resume")}</Button> : null}
-          {started ? <Button size="lg" disabled={!ready} onClick={() => void addOp(job.id, "finish")}>{job.inspection ? t("finishInspection") : t("finish")}</Button> : null}
-          {started && !ready ? <p className="w-full text-sm text-muted">{job.inspection ? t("inspectBlocked") : t("finishBlocked")}</p> : null}
-          {job.inspection && started && fails ? <p className="w-full text-sm font-semibold text-danger" data-testid="inspection-fails">{t("failCount", { count: fails })}</p> : null}
-        </div>
-      ) : null}
-
       {items.length ? (
-        <Card title={t("checklist")}>
-          <div className="space-y-2" data-testid="room-checklist">
-            {sections.map((sec) => (
-              <div key={sec}>
-                {sec ? <h3 className="mb-1 mt-3 font-body text-xs font-semibold uppercase tracking-[0.14em] text-muted">{sec}</h3> : null}
-                {items.filter((i) => i.section === sec).map((i) => {
+        <section className="rounded-brand border border-line bg-card shadow-[var(--shadow)]">
+          <div className="flex items-baseline justify-between gap-3 border-b border-line px-4 py-3">
+            <h2 className="text-xl">{t("checklist")}</h2>
+            <span className="text-sm font-semibold text-muted">{t("itemsDone", { done: doneItems, total: items.length })}</span>
+          </div>
+          <div className="p-3" data-testid="room-checklist">
+            {sections.map((sec) => {
+              const inSec = items.filter((i) => i.section === sec);
+              const secDone = inSec.filter((i) => view.checked.get(i.runItemId)).length;
+              return (
+              <div key={sec} className="mb-2">
+                {sec ? (
+                  <h3 className="mb-2 mt-2 flex items-center justify-between px-1 font-body text-xs font-semibold uppercase tracking-[0.14em] text-muted">
+                    <span>{sec}</span><span className={secDone === inSec.length ? "text-good" : ""}>{secDone}/{inSec.length}</span>
+                  </h3>
+                ) : null}
+                {inSec.map((i) => {
                   const on = Boolean(view.checked.get(i.runItemId));
+                  const failed = view.values.get(i.runItemId) === "fail";
                   const waiting = photos.filter((p) => p.runItemId === i.runItemId);
                   return (
-                    <div key={i.runItemId} className={`mb-2 rounded-brand border p-3.5 ${on ? (view.values.get(i.runItemId) === "fail" ? "border-danger/30 bg-danger-soft/50" : "border-good/30 bg-good-soft/50") : "border-line bg-card"}`}>
+                    <div key={i.runItemId} className={`mb-2 rounded-brand border transition-colors ${on ? (failed ? "border-danger/30 bg-danger-soft/50" : "border-good/30 bg-good-soft/50") : "border-line bg-card"}`}>
                       {job.inspection ? (
-                        <div className="flex flex-wrap items-center justify-between gap-2" data-testid="inspect-item">
+                        <div className="flex flex-wrap items-center justify-between gap-2 p-3.5" data-testid="inspect-item">
                           <span className="text-base">{i.label} {i.requiresPhoto ? <Badge tone={photoCount(i.runItemId) ? "good" : "warn"}>{t("photoRequired")}</Badge> : null}</span>
                           <span className="flex gap-2">
                             {(["pass", "fail"] as const).map((v) => {
@@ -123,7 +124,7 @@ export function RoomTask({ job, items }: { job: RoomJob; items: RoomItem[] }) {
                               return (
                                 <button key={v} type="button" disabled={!can || !started} aria-pressed={chosen} aria-label={`${t(v)}: ${i.label}`}
                                   onClick={() => mark(i.runItemId, v)}
-                                  className={`min-h-11 min-w-20 rounded-brand border px-3 text-sm font-semibold disabled:opacity-50 ${chosen ? (v === "pass" ? "border-good bg-good text-white" : "border-danger bg-danger text-white") : "border-line bg-card"}`}>
+                                  className={`min-h-12 min-w-20 rounded-brand border px-3 text-sm font-semibold disabled:opacity-50 ${chosen ? (v === "pass" ? "border-good bg-good text-white" : "border-danger bg-danger text-white") : "border-line bg-card"}`}>
                                   {t(v)}
                                 </button>
                               );
@@ -131,18 +132,22 @@ export function RoomTask({ job, items }: { job: RoomJob; items: RoomItem[] }) {
                           </span>
                         </div>
                       ) : (
-                        <label className="flex items-start gap-3 text-base">
-                          <input type="checkbox" className="mt-0.5 h-6 w-6 shrink-0" checked={on} disabled={!can || !started}
-                            onChange={(e) => {
-                              const value = e.target.checked;
-                              setLocal((m) => ({ ...m, [i.runItemId]: value }));
-                              void addOp(job.id, "check", { runItemId: i.runItemId, checked: value });
-                            }} />
-                          <span>{i.label} {i.requiresPhoto ? <Badge tone={photoCount(i.runItemId) ? "good" : "warn"}>{t("photoRequired")}</Badge> : null}</span>
+                        <label className={`flex min-h-14 cursor-pointer items-center gap-3 p-3.5 text-base ${!can || !started ? "cursor-default" : ""}`}>
+                          <span className={`relative grid size-8 shrink-0 place-items-center rounded-full border-2 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-accent ${on ? "border-good bg-good text-white" : "border-line bg-card text-transparent"} ${!can || !started ? "opacity-60" : ""}`}>
+                            <input type="checkbox" className="absolute inset-0 cursor-pointer opacity-0 disabled:cursor-default" checked={on} disabled={!can || !started}
+                              onChange={(e) => {
+                                const value = e.target.checked;
+                                setLocal((m) => ({ ...m, [i.runItemId]: value }));
+                                void addOp(job.id, "check", { runItemId: i.runItemId, checked: value });
+                              }} />
+                            <Icon name="check" className="pointer-events-none size-5" />
+                          </span>
+                          <span className={on ? "text-muted line-through decoration-good/60" : ""}>{i.label}</span>
+                          {i.requiresPhoto ? <Badge tone={photoCount(i.runItemId) ? "good" : "warn"} className="ml-auto shrink-0">{t("photoRequired")}</Badge> : null}
                         </label>
                       )}
                       {i.requiresPhoto || i.photoUrls.length || i.referenceUrl ? (
-                        <div className="mt-2 flex flex-wrap items-center gap-2">
+                        <div className="flex flex-wrap items-center gap-2 px-3.5 pb-3.5">
                           {i.referenceUrl ? (
                             // eslint-disable-next-line @next/next/no-img-element
                             <a href={i.referenceUrl} target="_blank" rel="noopener noreferrer" title={t("reference")}><img src={i.referenceUrl} alt={t("reference")} className="h-16 w-16 rounded-brand object-cover ring-2 ring-info" /></a>
@@ -153,7 +158,7 @@ export function RoomTask({ job, items }: { job: RoomJob; items: RoomItem[] }) {
                           ))}
                           {waiting.map((w) => <span key={w.id} className="rounded-brand bg-warn-soft px-2 py-1 text-xs text-warn">{t("waitingUpload")}</span>)}
                           {can && started ? (
-                            <label className="inline-flex min-h-10 cursor-pointer items-center rounded-brand border border-dashed border-accent/50 px-3 text-sm font-semibold text-accent">
+                            <label className="inline-flex min-h-12 cursor-pointer items-center rounded-brand border border-dashed border-accent/50 px-4 text-sm font-semibold text-accent">
                               + {t("addPhoto")}
                               <input type="file" accept="image/*" capture="environment" className="sr-only" aria-label={t("addPhotoFor", { item: i.label })}
                                 onChange={(e) => { const f = e.target.files?.[0]; if (f) void addPhoto(i, f); e.target.value = ""; }} />
@@ -165,15 +170,21 @@ export function RoomTask({ job, items }: { job: RoomJob; items: RoomItem[] }) {
                   );
                 })}
               </div>
-            ))}
+              );
+            })}
           </div>
-        </Card>
+        </section>
       ) : null}
 
       {job.mine ? (
-        <div className="grid gap-5 md:grid-cols-2">
-          <Card title={t("problem")} testId="room-problem">
-            <form className="space-y-3" onSubmit={(e) => {
+        <div className="space-y-3">
+          <details className="group rounded-brand border border-line bg-card shadow-[var(--shadow)]" data-testid="room-problem">
+            <summary className="flex min-h-16 cursor-pointer list-none items-center gap-3 px-4 py-3 [&::-webkit-details-marker]:hidden">
+              <span className="grid size-10 shrink-0 place-items-center rounded-full bg-danger-soft text-danger"><Icon name="alert" className="size-5" /></span>
+              <span className="min-w-0 flex-1"><span className="block font-semibold">{t("problem")}</span><span className="block text-sm text-muted">{t("problemHint")}</span></span>
+              <Icon name="chevron" className="size-5 text-muted transition-transform group-open:rotate-90" />
+            </summary>
+            <form className="space-y-3 border-t border-line p-4" onSubmit={(e) => {
               e.preventDefault();
               const f = new FormData(e.currentTarget);
               void addOp(job.id, "problem", { title: String(f.get("title") ?? "").slice(0, 200), body: String(f.get("body") ?? "").slice(0, 2000), urgent: f.get("urgent") === "on" });
@@ -182,12 +193,17 @@ export function RoomTask({ job, items }: { job: RoomJob; items: RoomItem[] }) {
             }}>
               <Field label={t("problemWhat")}><Input name="title" required maxLength={200} /></Field>
               <Field label={t("problemDetails")}><Textarea name="body" rows={2} maxLength={2000} /></Field>
-              <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="urgent" /> {t("urgent")}</label>
-              <Button type="submit" variant="secondary">{t("send")}</Button>
+              <label className="flex min-h-11 items-center gap-3 text-sm"><input type="checkbox" name="urgent" className="size-5" /> {t("urgent")}</label>
+              <Button type="submit" size="lg" className="w-full">{t("send")}</Button>
             </form>
-          </Card>
-          <Card title={t("lost")} testId="room-lost">
-            <form className="space-y-3" onSubmit={(e) => {
+          </details>
+          <details className="group rounded-brand border border-line bg-card shadow-[var(--shadow)]" data-testid="room-lost">
+            <summary className="flex min-h-16 cursor-pointer list-none items-center gap-3 px-4 py-3 [&::-webkit-details-marker]:hidden">
+              <span className="grid size-10 shrink-0 place-items-center rounded-full bg-info-soft text-info"><Icon name="search" className="size-5" /></span>
+              <span className="min-w-0 flex-1"><span className="block font-semibold">{t("lost")}</span><span className="block text-sm text-muted">{t("lostHint")}</span></span>
+              <Icon name="chevron" className="size-5 text-muted transition-transform group-open:rotate-90" />
+            </summary>
+            <form className="space-y-3 border-t border-line p-4" onSubmit={(e) => {
               e.preventDefault();
               const f = new FormData(e.currentTarget);
               void addOp(job.id, "lost", { description: String(f.get("description") ?? "").slice(0, 500), storage: String(f.get("storage") ?? "").slice(0, 120) });
@@ -196,12 +212,37 @@ export function RoomTask({ job, items }: { job: RoomJob; items: RoomItem[] }) {
             }}>
               <Field label={t("lostWhat")}><Input name="description" required maxLength={500} /></Field>
               <Field label={t("lostWhere")}><Input name="storage" maxLength={120} /></Field>
-              <Button type="submit" variant="secondary">{t("send")}</Button>
+              <Button type="submit" size="lg" className="w-full">{t("send")}</Button>
             </form>
-          </Card>
+          </details>
         </div>
       ) : null}
       {note ? <Notice>{note}</Notice> : null}
+
+      {/* Room left at the bottom so the last items scroll clear of the action bar. */}
+      <div aria-hidden className="h-44 lg:h-36" />
+
+      {/* The status and the main buttons stay under the thumb, just above the tabs. */}
+      <div className="fixed inset-x-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-20 border-t border-line bg-card/95 px-4 py-3 shadow-[0_-6px_20px_-12px_rgb(0_0_0/0.35)] backdrop-blur lg:bottom-0 lg:left-64">
+        <div className="mx-auto max-w-3xl">
+          <div className="flex items-center gap-3">
+            <span data-testid="room-task-status"><StatePill state={state}>{statusLabel}</StatePill></span>
+            {job.minutesWorked ? <span className="flex items-center gap-1 text-xs text-muted"><Icon name="clock" className="size-3.5" />{t("workedMinutes", { minutes: job.minutesWorked })}</span> : null}
+            {items.length ? <span className="ml-auto text-xs font-semibold text-muted">{t("itemsDone", { done: doneItems, total: items.length })}</span> : null}
+          </div>
+          {items.length ? <ProgressBar done={doneItems} total={items.length} className="mt-2 h-1.5" /> : null}
+          {can ? (
+            <div className="mt-3 flex flex-wrap gap-2" data-testid="room-task-actions">
+              {!started ? <Button size="lg" className="flex-1" onClick={() => void addOp(job.id, "start")}><Icon name="play" className="size-5" />{t("start")}</Button> : null}
+              {started && view.working ? <Button size="lg" variant="secondary" className="flex-1" onClick={() => void addOp(job.id, "pause")}><Icon name="pause" className="size-5" />{t("pause")}</Button> : null}
+              {started && !view.working ? <Button size="lg" variant="secondary" className="flex-1" onClick={() => void addOp(job.id, "start")}><Icon name="play" className="size-5" />{t("resume")}</Button> : null}
+              {started ? <Button size="lg" className="flex-[2]" disabled={!ready} onClick={() => void addOp(job.id, "finish")}><Icon name="check" className="size-5" />{job.inspection ? t("finishInspection") : t("finish")}</Button> : null}
+              {started && !ready ? <p className="w-full text-xs text-muted">{job.inspection ? t("inspectBlocked") : t("finishBlocked")}</p> : null}
+              {job.inspection && started && fails ? <p className="w-full text-sm font-semibold text-danger" data-testid="inspection-fails">{t("failCount", { count: fails })}</p> : null}
+            </div>
+          ) : null}
+        </div>
+      </div>
     </div>
   );
 }

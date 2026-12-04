@@ -13,7 +13,7 @@ function subscribeOnline(cb: () => void) {
 }
 
 /** Shows whether everything is saved, sends queued changes when there's signal, and lists anything refused. */
-export function SyncStatus() {
+export function SyncStatus({ className = "mb-4" }: { className?: string }) {
   const t = useTranslations("staff");
   const router = useRouter();
   const [waiting, setWaiting] = useState(0);
@@ -45,7 +45,7 @@ export function SyncStatus() {
   }, [flush, refresh, router]);
 
   return (
-    <div className="mb-4 space-y-2" data-testid="sync-status">
+    <div className={`space-y-2 ${className}`} data-testid="sync-status">
       {!online ? <p className="rounded-brand bg-warn-soft p-3 text-sm font-semibold text-warn" role="status">{t("offline")}</p> : null}
       <p className="text-xs font-semibold text-muted" data-testid="sync-count" data-waiting={waiting}>
         {waiting ? t("waiting", { count: waiting }) : t("allSaved")}

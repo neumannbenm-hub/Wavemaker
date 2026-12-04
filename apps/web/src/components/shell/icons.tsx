@@ -17,6 +17,18 @@ const PATHS: Record<string, string> = {
   workforce: "M4 20V10m6 10V4m6 16v-7m4 7H2",
   maintenance: "M14.7 6.3a4 4 0 0 0-5.4 5.1L3.6 17.1a1.5 1.5 0 0 0 2.1 2.1l5.7-5.7a4 4 0 0 0 5.1-5.4l-2.5 2.5-2.1-.6-.6-2.1 2.4-2.6Z",
   signout: "M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10",
+  check: "M5 12.5 10 17.5 19 7",
+  clock: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Zm0-13v4.5l3 2",
+  door: "M6 21V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v17M3 21h18M14 12h.01",
+  bed: "M3 19v-8a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v8M3 15h18M7 9V6h4v3M3 19v2M21 19v2",
+  sparkle: "M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M18 6l-2.5 2.5M8.5 15.5 6 18",
+  alert: "M12 4 2.5 20h19L12 4Zm0 6v4.5m0 3h.01",
+  chevron: "M9 5l7 7-7 7",
+  pin: "M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21Zm0-9a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z",
+  search: "M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14Zm9 3-4-4",
+  inspect: "M9 11l2 2 4-4M12 3 4 6v6c0 4.5 3.4 8.3 8 9 4.6-.7 8-4.5 8-9V6l-8-3Z",
+  pause: "M9 5v14M15 5v14",
+  play: "M7 4.5v15l12-7.5-12-7.5Z",
 };
 
 export function Icon({ name, className = "size-5" }: { name: keyof typeof PATHS | string; className?: string }) {

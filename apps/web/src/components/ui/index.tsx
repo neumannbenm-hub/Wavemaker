@@ -162,7 +162,7 @@ export function StatTile({ label, value, href, tone = "default", hint, testId }:
     <>
       <p className="text-xs font-semibold uppercase tracking-[0.1em] text-muted">{label}</p>
       <p className={cx("mt-1 font-display text-3xl leading-none", tones[tone])} data-testid={testId}>{value}</p>
-      {hint ? <p className="mt-1.5 text-xs text-muted">{hint}</p> : null}
+      {hint ? <div className="mt-1.5 text-xs text-muted">{hint}</div> : null}
     </>
   );
   const cls = "block rounded-brand border border-line bg-card p-4 shadow-[var(--shadow)]";

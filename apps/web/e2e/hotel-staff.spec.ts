@@ -41,8 +41,10 @@ test("an attendant finishes a room in airplane mode and it syncs correctly after
   for (const input of await list.locator('input[type="file"]').all()) await input.setInputFiles({ name: "p.png", mimeType: "image/png", buffer: PNG });
   await expect(list.getByText("Saved on this phone, uploads with signal").first()).toBeVisible();
 
+  await page.getByTestId("room-problem").getByText("Report a problem").click();
   await page.getByTestId("room-problem").getByLabel("What's wrong?").fill("Sample: lamp flickers");
   await page.getByTestId("room-problem").getByRole("button", { name: "Send" }).click();
+  await page.getByTestId("room-lost").getByText("Lost & found").click();
   await page.getByTestId("room-lost").getByLabel("What did you find?").fill("Sample: phone charger");
   await page.getByTestId("room-lost").getByLabel("Where did you put it?").fill("Housekeeping closet, floor 2");
   await page.getByTestId("room-lost").getByRole("button", { name: "Send" }).click();
