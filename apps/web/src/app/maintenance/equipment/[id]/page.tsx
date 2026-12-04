@@ -20,7 +20,7 @@ export default async function EquipmentDetailPage({ params }: { params: Promise<
   const { data: a } = await supabase.from("assets").select("*, properties(name), units(name), vendors(id, name)").eq("id", id).is("archived_at", null).maybeSingle();
   if (!a) notFound();
   const [{ data: orders }, { data: plans }, { data: files }, pick] = await Promise.all([
-    supabase.from("items").select("id, title, status, created_at, cost, labor_minutes, pm_plan_id").eq("asset_id", id).eq("type", "work_order").is("archived_at", null).order("created_at", { ascending: false }),
+    supabase.from("items").select("id, title, status, created_at, cost, parts_cost, labor_minutes, pm_plan_id").eq("asset_id", id).eq("type", "work_order").is("archived_at", null).order("created_at", { ascending: false }),
     supabase.from("maintenance_plans").select("id, title, every_count, every_unit, next_due_on, active").eq("asset_id", id).is("archived_at", null),
     supabase.from("attachments").select("id, path, content_type").eq("entity_type", "asset").eq("entity_id", id).is("archived_at", null).order("created_at"),
     maintenancePickers(supabase),
@@ -29,7 +29,8 @@ export default async function EquipmentDetailPage({ params }: { params: Promise<
   const room = one(a.units as { name: string } | null)?.name;
   const vendor = one(a.vendors as { id: string; name: string } | null);
   const repairs = (orders ?? []).filter((o) => !o.pm_plan_id);
-  const spend = (orders ?? []).reduce((s, o) => s + Number(o.cost ?? 0), 0);
+  const woCost = (o: { cost: number | null; parts_cost: number | null }) => Number(o.cost ?? 0) + Number(o.parts_cost ?? 0);
+  const spend = (orders ?? []).reduce((s, o) => s + woCost(o), 0);
   const minutes = (orders ?? []).reduce((s, o) => s + Number(o.labor_minutes ?? 0), 0);
   const warrantyOn = a.warranty_until && a.warranty_until >= new Date().toISOString().slice(0, 10);
 
@@ -52,7 +53,7 @@ export default async function EquipmentDetailPage({ params }: { params: Promise<
               <ul className="divide-y divide-line border-t border-line">
                 {(orders ?? []).map((o) => (
                   <li key={o.id}><Link href={`/maintenance/${o.id}`} className="flex flex-wrap items-center justify-between gap-2 px-5 py-2.5 text-sm hover:bg-subtle">
-                    <span><span className="font-semibold">{o.title}</span> <span className="text-muted">· {fmtDate(o.created_at)}{o.cost !== null ? ` · ${money(o.cost)}` : ""}</span></span>
+                    <span><span className="font-semibold">{o.title}</span> <span className="text-muted">· {fmtDate(o.created_at)}{woCost(o) > 0 ? ` · ${money(woCost(o))}` : ""}</span></span>
                     <span className="flex gap-1.5">{o.pm_plan_id ? <Badge tone="info">planned</Badge> : null}<Badge tone={TICKET_STATUS_TONE[o.status]}>{WO_STATUS[o.status]}</Badge></span>
                   </Link></li>
                 ))}

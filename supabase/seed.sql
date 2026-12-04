@@ -234,3 +234,9 @@ from (values
   ('Bathroom cleaner', 'bottles', 'cleaning', 'Floor 2', 24, 6, 20, 0.1, 0.05, 4.50, 'Floor 2 closet')
 ) v(name, unit, category, zone, par, reorder, on_hand, dep, stay, cost, spot)
 join public.hotel_zones z on z.property_id = 'd0000000-0000-4000-8000-000000000005' and z.name = v.zone;
+
+-- Parts and materials: FAKE maintenance stock at Sample Hotel B (all editable).
+insert into public.supply_items (property_id, name, unit, category, par_level, reorder_at, on_hand, cost_each, storage_spot, is_sample) values
+  ('d0000000-0000-4000-8000-000000000005', 'PTAC filter', 'filters', 'parts', 20, 5, 12, 8.50, 'Maintenance room', true),
+  ('d0000000-0000-4000-8000-000000000005', 'LED bulb (A19)', 'bulbs', 'parts', 40, 10, 30, 2.25, 'Maintenance room', true),
+  ('d0000000-0000-4000-8000-000000000005', 'Toilet flapper', 'flappers', 'parts', 10, 3, 6, 6.00, 'Maintenance room', true);

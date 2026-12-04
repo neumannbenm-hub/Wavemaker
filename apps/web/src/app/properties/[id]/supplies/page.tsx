@@ -162,7 +162,7 @@ function SupplyItemForm({ propertyId, hotel, zones, values = {}, testId }: { pro
         <Field label="Item" className="sm:col-span-2"><Input name="name" required maxLength={120} placeholder="e.g. Toilet paper" defaultValue={values.name ?? ""} /></Field>
         <Field label="Unit"><Input name="unit" defaultValue={values.unit ?? "each"} maxLength={40} /></Field>
         <Field label="Kind"><Select name="category" defaultValue={values.category ?? "other"} className="w-full">
-          <option value="amenity">Guest amenity</option><option value="linen">Linen</option><option value="paper">Paper</option><option value="cleaning">Cleaning</option><option value="other">Other</option></Select></Field>
+          <option value="amenity">Guest amenity</option><option value="linen">Linen</option><option value="paper">Paper</option><option value="cleaning">Cleaning</option><option value="parts">Maintenance part</option><option value="other">Other</option></Select></Field>
         {hotel && zones.length ? <Field label="Storage closet"><Select name="zone_id" defaultValue={values.zone_id ?? ""} className="w-full"><option value="">None</option>{zones.map((z) => <option key={z.id} value={z.id}>{z.name}</option>)}</Select></Field> : null}
         <Field label="Where it's kept"><Input name="storage_spot" maxLength={120} defaultValue={values.storage_spot ?? ""} /></Field>
         <Field label="Par level" hint="How many to keep."><Input name="par_level" type="number" min={0} required defaultValue={values.par_level ?? ""} /></Field>

@@ -8,7 +8,7 @@ import { signedUrls } from "@/lib/server/uploads";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { fmtDate, money, one, WO_STATUS } from "@/lib/maintenance-ui";
 import { PRIORITY_TONE, TICKET_STATUS_TONE } from "@/lib/ticket-ui";
-import { addWorkOrderPhoto, markVendorRequested, updateWorkOrder } from "../actions";
+import { addWorkOrderPart, addWorkOrderPhoto, markVendorRequested, removeWorkOrderPart, updateWorkOrder } from "../actions";
 
 const when = (s: string) => new Date(s).toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short" });
 const SOURCE: Record<string, string> = { room_board: "the room board", inspection: "an inspection", maintenance_plan: "a maintenance schedule", field_report: "a staff report", manual: "" };
@@ -33,13 +33,21 @@ export default async function WorkOrderPage({ params, searchParams }: { params: 
   const creator = one(w.creator as { full_name: string } | null);
   const open = ["open", "in_progress", "waiting"].includes(w.status);
 
-  const [{ data: photos }, { data: people }, { data: vendors }, { data: lapsed }, { data: trail }] = await Promise.all([
+  const [{ data: photos }, { data: people }, { data: vendors }, { data: lapsed }, { data: trail }, { data: parts }, { data: stock }] = await Promise.all([
     supabase.from("attachments").select("id, path").eq("entity_type", "item").eq("entity_id", w.id).is("archived_at", null).order("created_at"),
     manager ? supabase.from("people").select("id, full_name").eq("active", true).is("archived_at", null).eq("kind", "human").order("full_name") : Promise.resolve({ data: [] }),
     manager ? supabase.from("vendors").select("id, name").eq("active", true).is("archived_at", null).order("name") : Promise.resolve({ data: [] }),
     vendor ? supabase.from("vendor_documents").select("title, expires_on").eq("vendor_id", vendor.id).eq("kind", "insurance").is("archived_at", null).order("expires_on", { ascending: false }).limit(1) : Promise.resolve({ data: [] }),
     supabase.from("audit_log").select("id, occurred_at, action, after, actor_person_id").eq("table_name", "items").eq("record_id", w.id).order("occurred_at").limit(100),
+    supabase.from("work_order_parts").select("id, source, name, unit, quantity, unit_cost, cost, bought_from, created_at, people:used_by(full_name)")
+      .eq("item_id", w.id).is("archived_at", null).order("created_at"),
+    w.property_id ? supabase.from("supply_items").select("id, name, unit, on_hand, category, cost_each").eq("property_id", w.property_id).is("archived_at", null).order("name") : Promise.resolve({ data: [] }),
   ]);
+  // Maintenance parts first, then the rest of the property's stock.
+  const stockOptions = [...(stock ?? [])].sort((a, b) => Number(b.category === "parts") - Number(a.category === "parts") || a.name.localeCompare(b.name));
+  const canEditParts = manager || open;
+  const otherCost = w.cost === null ? 0 : Number(w.cost);
+  const total = otherCost + Number(w.parts_cost ?? 0);
   const urls = await signedUrls(supabase, (photos ?? []).map((p) => p.path));
   const actorIds = [...new Set((trail ?? []).map((a) => a.actor_person_id).filter(Boolean) as string[])];
   const { data: actors } = actorIds.length ? await supabase.from("people").select("id, full_name").in("id", actorIds) : { data: [] };
@@ -69,6 +77,59 @@ export default async function WorkOrderPage({ params, searchParams }: { params: 
           <Card title="Details">
             {w.body ? <p className="whitespace-pre-wrap text-[15px] leading-relaxed">{w.body}</p> : <p className="text-sm text-muted">No details.</p>}
             {w.completion_note ? <p className="mt-4 rounded-brand bg-good-soft/60 p-3 text-sm" data-testid="wo-completion"><span className="font-semibold">What was done:</span> {w.completion_note}</p> : null}
+          </Card>
+          <Card title="Parts and materials" testId="wo-parts">
+            {(parts ?? []).length ? (
+              <ul className="-mx-5 mb-3 divide-y divide-line border-y border-line">
+                {(parts ?? []).map((p) => (
+                  <li key={p.id} className="flex flex-wrap items-center justify-between gap-2 px-5 py-2 text-sm" data-testid="wo-part">
+                    <span>
+                      <span className="font-semibold">{Number(p.quantity)} {p.unit}</span> · {p.name}
+                      <span className="text-muted"> · {p.source === "stock" ? "from stock" : `bought${p.bought_from ? ` at ${p.bought_from}` : ""}`}
+                        {one(p.people as { full_name: string } | null) ? ` · ${one(p.people as { full_name: string } | null)!.full_name}` : ""}</span>
+                    </span>
+                    <span className="flex items-center gap-2">
+                      <span className="tabular-nums">{p.cost === null ? <span className="text-muted">no cost</span> : money(p.cost)}</span>
+                      {canEditParts ? (
+                        <form action={removeWorkOrderPart}><input type="hidden" name="id" value={w.id} /><input type="hidden" name="part" value={p.id} />
+                          <Button type="submit" size="sm" variant="ghost">Remove</Button></form>
+                      ) : null}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            ) : <p className="mb-3 text-sm text-muted">Nothing recorded yet.</p>}
+            <p className="mb-4 text-sm"><span className="font-semibold">Parts and materials total:</span> <span data-testid="wo-parts-total">{money(w.parts_cost ?? 0)}</span></p>
+            {canEditParts ? (
+              <div className="grid gap-4 md:grid-cols-2">
+                <ActionForm action={addWorkOrderPart} submitLabel="Take from stock" variant="secondary" testId="wo-part-stock">
+                  <input type="hidden" name="id" value={w.id} /><input type="hidden" name="source" value="stock" />
+                  <p className="text-sm font-semibold">From this property&apos;s stock</p>
+                  {stockOptions.length ? (
+                    <>
+                      <Field label="Part"><Select name="supply_item_id" required className="w-full" defaultValue="">
+                        <option value="" disabled>Pick a part</option>
+                        {stockOptions.map((s) => <option key={s.id} value={s.id}>{s.name} ({s.on_hand} {s.unit} on hand{s.cost_each !== null ? `, ${money(s.cost_each)} each` : ""})</option>)}
+                      </Select></Field>
+                      <Field label="How many"><Input name="quantity" type="number" min={1} step={1} defaultValue={1} required /></Field>
+                    </>
+                  ) : <p className="text-sm text-muted">No stock set up for this property. Add parts on its Supplies page (category: Maintenance part).</p>}
+                </ActionForm>
+                <ActionForm action={addWorkOrderPart} submitLabel="Add bought item" variant="secondary" testId="wo-part-bought">
+                  <input type="hidden" name="id" value={w.id} /><input type="hidden" name="source" value="bought" />
+                  <p className="text-sm font-semibold">Bought for this job</p>
+                  <Field label="What"><Input name="name" required maxLength={120} placeholder="e.g. Run capacitor 35/5" /></Field>
+                  <div className="grid grid-cols-2 gap-3">
+                    <Field label="How much"><Input name="quantity" type="number" min={0.01} step="0.01" defaultValue={1} required /></Field>
+                    <Field label="Unit"><Input name="unit" maxLength={40} placeholder="each" /></Field>
+                  </div>
+                  <div className="grid grid-cols-2 gap-3">
+                    <Field label="Cost each ($)"><Input name="unit_cost" type="number" min={0} step="0.01" /></Field>
+                    <Field label="Where from"><Input name="bought_from" maxLength={120} placeholder="Store" /></Field>
+                  </div>
+                </ActionForm>
+              </div>
+            ) : <p className="text-xs text-muted">Closed. A manager can correct this list.</p>}
           </Card>
           <Card title={`Photos (${(photos ?? []).length})`}>
             <div className="mb-3 flex flex-wrap gap-2">
@@ -109,7 +170,9 @@ export default async function WorkOrderPage({ params, searchParams }: { params: 
               { label: "Due", value: fmtDate(w.due_at) },
               { label: "Started", value: w.started_at ? when(w.started_at) : "—" },
               { label: "Labor", value: w.labor_minutes !== null ? `${w.labor_minutes} min` : "—" },
-              { label: "Cost", value: money(w.cost) },
+              { label: "Parts and materials", value: money(w.parts_cost ?? 0) },
+              { label: "Vendor / other cost", value: money(w.cost) },
+              { label: "Total cost", value: <span className="font-semibold" data-testid="wo-total">{money(total)}</span> },
               ...(w.vendor_requested_at ? [{ label: "Vendor asked", value: when(w.vendor_requested_at) }] : []),
               ...(w.vendor_eta ? [{ label: "Vendor coming", value: fmtDate(w.vendor_eta) }] : []),
             ]} />
@@ -144,7 +207,7 @@ export default async function WorkOrderPage({ params, searchParams }: { params: 
               ) : null}
               <div className="grid grid-cols-2 gap-3">
                 <Field label="Labor (minutes)"><Input name="labor_minutes" type="number" min={0} defaultValue={w.labor_minutes ?? ""} /></Field>
-                <Field label="Cost ($)"><Input name="cost" type="number" min={0} step="0.01" defaultValue={w.cost ?? ""} /></Field>
+                <Field label="Vendor / other cost ($)"><Input name="cost" type="number" min={0} step="0.01" defaultValue={w.cost ?? ""} /></Field>
               </div>
               {vendor ? <Field label="Vendor coming on"><Input name="vendor_eta" type="date" defaultValue={w.vendor_eta ?? ""} /></Field> : null}
               <Field label="What was done" hint="Needed to close it. No codes."><Textarea name="completion_note" rows={2} maxLength={4000} defaultValue={w.completion_note} /></Field>

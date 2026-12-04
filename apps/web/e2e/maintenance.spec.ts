@@ -37,7 +37,7 @@ test("a repair takes a hotel room out of order and returns it dirty when done; t
   await expect(update.getByRole("alert")).toContainText("Say what was done");
   await update.getByLabel("What was done").fill("Replaced the fan motor.");
   await update.getByLabel("Labor (minutes)").fill("45");
-  await update.getByLabel("Cost ($)").fill("120");
+  await update.getByLabel("Vendor / other cost ($)").fill("120");
   await update.getByRole("button", { name: "Save" }).click();
   await expect(update.getByRole("status")).toContainText("Closed");
   await waitForSql(`select 1 from public.units where property_id = $1 and name = '102' and hk_status = 'dirty'`, [WARREN]);
@@ -97,4 +97,50 @@ test("maintenance staff see their own property's work orders only", async ({ pag
   await expect(list).toContainText("Sample: Dune House deck board loose");
   await expect(list).not.toContainText("Sample Hotel B");
   await expect(page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Maintenance" })).toBeVisible();
+});
+
+test("parts and materials on a work order: stock comes off the shelf, bought items are recorded, and the cost adds up", async ({ page }) => {
+  const [wo] = await sql<{ id: string }>(
+    `insert into public.items (type, title, property_id, status, source, cost, is_sample) values ('work_order', 'Sample: AC not cooling', $1, 'open', 'manual', 100, true) returning id`, [WARREN]);
+  const stock = async () => (await sql<{ on_hand: number }>(`select on_hand from public.supply_items where property_id = $1 and name = 'PTAC filter' and archived_at is null`, [WARREN]))[0]!.on_hand;
+  const before = await stock();
+  try {
+    await signInOwner(page);
+    await page.goto(`/maintenance/${wo!.id}`);
+    const fromStock = page.getByTestId("wo-part-stock");
+    const [filter] = await sql<{ id: string }>(`select id from public.supply_items where property_id = $1 and name = 'PTAC filter' and archived_at is null`, [WARREN]);
+    await fromStock.locator("select[name=supply_item_id]").selectOption(filter!.id);
+    await fromStock.getByLabel("How many").fill("2");
+    await fromStock.getByRole("button", { name: "Take from stock" }).click();
+    await expect(fromStock.getByRole("status")).toContainText("came off this property's stock");
+    expect(await stock()).toBe(before - 2);
+
+    const bought = page.getByTestId("wo-part-bought");
+    await bought.getByLabel("What").fill("Run capacitor 35/5");
+    await bought.getByLabel("Cost each ($)").fill("24.99");
+    await bought.getByLabel("Where from").fill("Supply house");
+    await bought.getByRole("button", { name: "Add bought item" }).click();
+    await expect(bought.getByRole("status")).toContainText("Added");
+
+    // A door code is refused.
+    await bought.getByLabel("What").fill("Lockbox code 4412");
+    await bought.getByRole("button", { name: "Add bought item" }).click();
+    await expect(bought.getByRole("alert")).toBeVisible();
+
+    await page.reload();
+    const parts = page.getByTestId("wo-parts");
+    await expect(parts.getByTestId("wo-part")).toHaveCount(2);
+    await expect(parts).toContainText("bought at Supply house");
+    await expect(page.getByTestId("wo-parts-total")).toHaveText("$41.99");
+    await expect(page.getByTestId("wo-total")).toHaveText("$141.99");
+
+    // Removing the stock line puts the filters back.
+    await parts.getByTestId("wo-part").filter({ hasText: "PTAC filter" }).getByRole("button", { name: "Remove" }).click();
+    await expect(parts.getByTestId("wo-part")).toHaveCount(1);
+    await expect(page.getByTestId("wo-parts-total")).toHaveText("$24.99");
+    expect(await stock()).toBe(before);
+  } finally {
+    await sql(`update public.items set status = 'cancelled' where id = $1`, [wo!.id]);
+    await sql(`update public.supply_items set on_hand = $2 where property_id = $1 and name = 'PTAC filter' and archived_at is null`, [WARREN, before]);
+  }
 });

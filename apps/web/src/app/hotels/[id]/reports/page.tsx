@@ -54,7 +54,7 @@ export default async function HotelReportPage({ params, searchParams }: { params
             { label: "Work orders opened", value: `${r.maintenance.opened} (${r.maintenance.planned} planned)` },
             { label: "Closed", value: r.maintenance.closed },
             { label: "Average time to close", value: r.maintenance.avgHoursToClose === null ? "—" : `${r.maintenance.avgHoursToClose} h` },
-            { label: "Cost of closed work", value: money(r.maintenance.cost) },
+            { label: "Cost of closed work", value: <>{money(r.maintenance.cost)} <span className="text-muted">({money(r.maintenance.partsCost)} parts and materials)</span></> },
             { label: "Open now", value: `${r.maintenance.openNow}${r.maintenance.holdingRooms ? ` (${r.maintenance.holdingRooms} holding a room)` : ""}` },
           ]} />
         </Card>

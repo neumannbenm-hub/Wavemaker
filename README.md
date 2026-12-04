@@ -4,7 +4,7 @@ The logged-in web app that runs Book and Gather's scheduling, workforce
 planning, hotel operations and AI agents, for the short-term rentals
 (OwnerRez) and the three hotels (Cloudbeds, Mews), on one shared core.
 
-**Status: hotel staff web app (5c), housekeeping tasks (5b) and room board (5a), pilot: The Warren; tickets, supplies, claims and vendors, on top of workforce planning (Phase 3) and Phase 1 (properties, scheduling, decisions, field app).** Every
+**Status: hotel operations platform (5a–5g: room board, housekeeping tasks, staff web app, inspections, maintenance with parts and materials, inventory, supervisor dashboard, guest requests, reports, go-live checklist), pilot: The Warren; tickets, supplies, claims and vendors, on top of workforce planning (Phase 3) and Phase 1 (properties, scheduling, decisions, field app). Still on sample data: live connections and AI agents come next.** Every
 rental has an information page (imported once from Notion, then edited
 here), access codes are encrypted and revealed only to the right people on
 the right days, turnovers are generated from bookings, managers assign work
@@ -311,6 +311,20 @@ Screen" gives them an icon and lets it open full screen.
    supervisor, the booking system connected and no sample rooms left); a supervisor confirms the rest
    (staff shown the app, a trial day, a paper fallback). Set the go-live date. The sample hotel shows
    "Not ready yet" because it runs on sample data, which is right.
+
+### Demo script (parts and materials on work orders)
+
+1. Sign in as the sample owner. Open **Maintenance**, then any open work order at Sample Hotel B.
+2. Under **Parts and materials**, pick **PTAC filter** in "From this property's stock", enter 2 and
+   press **Take from stock**. The property's Supplies page now shows 2 fewer filters. If that takes it
+   to its reorder point, it joins that property's own draft supply order.
+3. In "Bought for this job", enter what was bought, the cost each and where from, then **Add bought item**.
+   The parts total and the work order's **Total cost** (parts plus the vendor / other cost) update.
+4. **Remove** a stock line entered by mistake: the filters go back on the shelf. The line is archived,
+   not deleted.
+5. Close the work order. Maintenance staff can no longer change the list; a manager still can.
+   The equipment's history and the hotel report (**Cost of closed work**) include parts.
+6. Add your own parts on a property's **Supplies** page with the category **Maintenance part**.
 
 ---
 

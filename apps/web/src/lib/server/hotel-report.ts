@@ -20,7 +20,7 @@ export async function loadHotelReport(supabase: Db, propertyId: string, days: nu
   const [{ data: ins }, { data: opened }, { data: closed }, { data: openNow }, { data: asks }] = await Promise.all([
     supabase.from("inspections").select("score, passed, reclean_job_id").eq("property_id", propertyId).is("archived_at", null).gte("inspected_at", start).lt("inspected_at", end),
     supabase.from("items").select("id, pm_plan_id").eq("property_id", propertyId).eq("type", "work_order").is("archived_at", null).gte("created_at", start).lt("created_at", end),
-    supabase.from("items").select("id, created_at, resolved_at, cost, labor_minutes").eq("property_id", propertyId).eq("type", "work_order").eq("status", "done").is("archived_at", null).gte("resolved_at", start).lt("resolved_at", end),
+    supabase.from("items").select("id, created_at, resolved_at, cost, parts_cost, labor_minutes").eq("property_id", propertyId).eq("type", "work_order").eq("status", "done").is("archived_at", null).gte("resolved_at", start).lt("resolved_at", end),
     supabase.from("items").select("id, blocks_room").eq("property_id", propertyId).eq("type", "work_order").in("status", ["open", "in_progress", "waiting"]).is("archived_at", null),
     supabase.from("guest_requests").select("status, routes_to, created_at, due_at, done_at, guest_request_types(name, name_i18n)").eq("property_id", propertyId).is("archived_at", null).gte("created_at", start).lt("created_at", end),
   ]);
@@ -36,7 +36,8 @@ export async function loadHotelReport(supabase: Db, propertyId: string, days: nu
     maintenance: {
       opened: (opened ?? []).length, planned: (opened ?? []).filter((o) => o.pm_plan_id).length, closed: (closed ?? []).length,
       avgHoursToClose: closeHours.length ? Math.round((closeHours.reduce((a, b) => a + b, 0) / closeHours.length) * 10) / 10 : null,
-      cost: Math.round((closed ?? []).reduce((s, c) => s + Number(c.cost ?? 0), 0) * 100) / 100,
+      cost: Math.round((closed ?? []).reduce((s, c) => s + Number(c.cost ?? 0) + Number(c.parts_cost ?? 0), 0) * 100) / 100,
+      partsCost: Math.round((closed ?? []).reduce((s, c) => s + Number(c.parts_cost ?? 0), 0) * 100) / 100,
       openNow: (openNow ?? []).length, holdingRooms: (openNow ?? []).filter((o) => o.blocks_room).length,
     },
     requests: { ...requestStats(reqRows, now), byType: requestsBy(reqRows, "typeName", now) },
@@ -67,6 +68,7 @@ export function reportRows(r: HotelReport): (string | number | null)[][] {
     ["Maintenance", "Work orders closed", r.maintenance.closed],
     ["Maintenance", "Average hours to close", v(r.maintenance.avgHoursToClose)],
     ["Maintenance", "Cost of closed work (USD)", r.maintenance.cost],
+    ["Maintenance", "Of which parts and materials (USD)", r.maintenance.partsCost],
     ["Maintenance", "Open now", r.maintenance.openNow],
     ["Maintenance", "Rooms held now", r.maintenance.holdingRooms],
     ["Guest requests", "Requests", r.requests.count],

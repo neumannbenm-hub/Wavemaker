@@ -2142,6 +2142,7 @@ export type Database = {
           labor_minutes: number | null;
           owner_person_id: string | null;
           parent_id: string | null;
+          parts_cost: number;
           pm_due_on: string | null;
           pm_plan_id: string | null;
           priority: string;
@@ -2177,6 +2178,7 @@ export type Database = {
           labor_minutes?: number | null;
           owner_person_id?: string | null;
           parent_id?: string | null;
+          parts_cost?: number;
           pm_due_on?: string | null;
           pm_plan_id?: string | null;
           priority?: string;
@@ -2211,6 +2213,7 @@ export type Database = {
           labor_minutes?: number | null;
           owner_person_id?: string | null;
           parent_id?: string | null;
+          parts_cost?: number;
           pm_due_on?: string | null;
           pm_plan_id?: string | null;
           priority?: string;
@@ -4791,11 +4794,113 @@ export type Database = {
         };
         Relationships: [];
       };
+      work_order_parts: {
+        Row: {
+          archived_at: string | null;
+          archived_by: string | null;
+          bought_from: string | null;
+          cost: number | null;
+          created_at: string;
+          id: string;
+          is_sample: boolean;
+          item_id: string;
+          name: string;
+          property_id: string;
+          quantity: number;
+          source: string;
+          supply_item_id: string | null;
+          unit: string;
+          unit_cost: number | null;
+          updated_at: string;
+          used_by: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          archived_at?: string | null;
+          archived_by?: string | null;
+          bought_from?: string | null;
+          cost?: number | null;
+          created_at?: string;
+          id?: string;
+          is_sample?: boolean;
+          item_id: string;
+          name: string;
+          property_id: string;
+          quantity: number;
+          source: string;
+          supply_item_id?: string | null;
+          unit?: string;
+          unit_cost?: number | null;
+          updated_at?: string;
+          used_by?: string | null;
+        };
+        Update: {
+          archived_at?: string | null;
+          archived_by?: string | null;
+          bought_from?: string | null;
+          cost?: number | null;
+          created_at?: string;
+          id?: string;
+          is_sample?: boolean;
+          item_id?: string;
+          name?: string;
+          property_id?: string;
+          quantity?: number;
+          source?: string;
+          supply_item_id?: string | null;
+          unit?: string;
+          unit_cost?: number | null;
+          updated_at?: string;
+          used_by?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "work_order_parts_item_id_fkey";
+            columns: ["item_id"];
+            isOneToOne: false;
+            referencedRelation: "items";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "work_order_parts_property_id_fkey";
+            columns: ["property_id"];
+            isOneToOne: false;
+            referencedRelation: "properties";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "work_order_parts_supply_item_id_fkey";
+            columns: ["supply_item_id"];
+            isOneToOne: false;
+            referencedRelation: "supply_items";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "work_order_parts_used_by_fkey";
+            columns: ["used_by"];
+            isOneToOne: false;
+            referencedRelation: "people";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
     };
     Views: {
       [_ in never]: never;
     };
     Functions: {
+      add_work_order_part: {
+        Args: {
+          p_bought_from?: string;
+          p_name?: string;
+          p_quantity: number;
+          p_supply_item?: string;
+          p_unit?: string;
+          p_unit_cost?: number;
+          p_work_order: string;
+        };
+        Returns: string;
+      };
       answer_decision: {
         Args: { p_answer: Json; p_decision: string };
         Returns: {
@@ -4910,6 +5015,7 @@ export type Database = {
         Returns: undefined;
       };
       refresh_supply_order: { Args: { p_property: string }; Returns: string };
+      remove_work_order_part: { Args: { p_part: string }; Returns: undefined };
       report_problem: {
         Args: {
           p_body: string;

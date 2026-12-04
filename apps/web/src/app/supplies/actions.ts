@@ -17,7 +17,7 @@ const Item = z.object({
   reorder_at: z.coerce.number().int().min(0).max(100000),
   storage_spot: z.string().trim().max(120).transform((v) => v || null),
   source: z.string().trim().max(300).transform((v) => v || null),
-  category: z.enum(["linen", "amenity", "cleaning", "paper", "other"]),
+  category: z.enum(["linen", "amenity", "cleaning", "paper", "parts", "other"]),
   zone_id: z.union([z.uuid(), z.literal("")]).transform((v) => v || null),
   per_departure: z.coerce.number().min(0).max(1000),
   per_stayover: z.coerce.number().min(0).max(1000),

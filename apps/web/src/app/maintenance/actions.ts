@@ -109,6 +109,51 @@ export async function addWorkOrderPhoto(_p: FormState, f: FormData): Promise<For
   return { status: "ok", message: "Photo added." };
 }
 
+// ---------------------------------------------------------------- parts and materials
+
+const optMoney = z.union([z.coerce.number().min(0).max(1000000), z.literal("")]).transform((v) => (v === "" ? null : Math.round(v * 100) / 100));
+const PartFromStock = z.object({ id: z.uuid(), supply_item_id: z.uuid(), quantity: z.coerce.number().int().min(1).max(100000) });
+const PartBought = z.object({
+  id: z.uuid(), name: z.string().trim().min(1).max(120), unit: z.string().trim().max(40),
+  quantity: z.coerce.number().positive().max(100000), unit_cost: optMoney, bought_from: z.string().trim().max(120),
+});
+
+/** Record a part or material used on a work order: from this property's stock, or bought for the job. */
+export async function addWorkOrderPart(_p: FormState, f: FormData): Promise<FormState> {
+  await requireMaintenance();
+  const fromStock = g(f, "source") === "stock";
+  const supabase = await createSupabaseServerClient();
+  let res;
+  if (fromStock) {
+    const p = PartFromStock.safeParse({ id: g(f, "id"), supply_item_id: g(f, "supply_item_id"), quantity: g(f, "quantity") });
+    if (!p.success) return { status: "error", message: "Pick the part and how many (whole units)." };
+    res = await supabase.rpc("add_work_order_part", { p_work_order: p.data.id, p_quantity: p.data.quantity, p_supply_item: p.data.supply_item_id });
+  } else {
+    const p = PartBought.safeParse({ id: g(f, "id"), name: g(f, "name"), unit: g(f, "unit"), quantity: g(f, "quantity"), unit_cost: g(f, "unit_cost"), bought_from: g(f, "bought_from") });
+    if (!p.success) return { status: "error", message: "Say what was used and how much (costs are numbers)." };
+    const bad = noCodes({ name: p.data.name, bought_from: p.data.bought_from });
+    if (bad) return { status: "error", message: bad };
+    res = await supabase.rpc("add_work_order_part", {
+      p_work_order: p.data.id, p_quantity: p.data.quantity, p_name: p.data.name, p_unit: p.data.unit || "each",
+      ...(p.data.unit_cost === null ? {} : { p_unit_cost: p.data.unit_cost }), ...(p.data.bought_from ? { p_bought_from: p.data.bought_from } : {}),
+    });
+  }
+  if (res.error) return { status: "error", message: ["42501", "22023", "23514", "P0002", "P0003"].includes(res.error.code ?? "") ? res.error.message : "Could not add it." };
+  revalidatePath(`/maintenance/${g(f, "id")}`);
+  return { status: "ok", message: fromStock ? "Added. It came off this property's stock." : "Added." };
+}
+
+/** Take a line off (entered by mistake). Stock goes back on the shelf; the line is archived, not deleted. */
+export async function removeWorkOrderPart(f: FormData) {
+  await requireMaintenance();
+  const part = z.uuid().safeParse(g(f, "part"));
+  const wo = z.uuid().safeParse(g(f, "id"));
+  if (!part.success || !wo.success) return;
+  const supabase = await createSupabaseServerClient();
+  await supabase.rpc("remove_work_order_part", { p_part: part.data });
+  revalidatePath(`/maintenance/${wo.data}`);
+}
+
 // ---------------------------------------------------------------- equipment
 
 const Asset = z.object({
