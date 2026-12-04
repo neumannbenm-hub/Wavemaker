@@ -25,7 +25,7 @@ export interface BoardJob {
 }
 export interface BoardRow { id: string; label: string; personId: string | null; color?: string }
 
-const STATUS_STYLE: Record<string, string> = {
+export const STATUS_STYLE: Record<string, string> = {
   unassigned: "border-warn bg-warn-soft",
   scheduled: "border-info bg-info-soft",
   accepted: "border-info bg-info-soft",
@@ -34,9 +34,11 @@ const STATUS_STYLE: Record<string, string> = {
   needs_attention: "border-danger bg-danger-soft",
   cancelled: "border-line bg-subtle opacity-60 line-through",
 };
+const initials = (n: string) => n.split(/\s+/).filter(Boolean).slice(-2).map((w) => w[0]).join("").toUpperCase();
 
-export function Board({ days, rows, jobs, rowKey, canAssign }: {
+export function Board({ days, rows, jobs, rowKey, canAssign, today }: {
   days: { iso: string; label: string; short?: boolean }[];
+  today: string;
   rows: BoardRow[];
   jobs: BoardJob[];
   rowKey: "person" | "property" | "category";
@@ -46,6 +48,7 @@ export function Board({ days, rows, jobs, rowKey, canAssign }: {
   const [pending, start] = useTransition();
   const [prompt, setPrompt] = useState<{ jobId: string; personId: string; personLabel: string; conflicts: Conflict[] } | null>(null);
   const [message, setMessage] = useState<string | null>(null);
+  const [over, setOver] = useState<string | null>(null);
 
   function drop(jobId: string, row: BoardRow) {
     if (!canAssign || rowKey !== "person" || !row.personId) return;
@@ -91,8 +94,8 @@ export function Board({ days, rows, jobs, rowKey, canAssign }: {
             <tr>
               <th className="sticky left-0 z-10 w-44 border-b border-line bg-subtle p-3 text-left text-[11px] font-semibold uppercase tracking-[0.1em] text-muted">{rowKey === "person" ? "Person" : rowKey === "category" ? "Category" : "Property"}</th>
               {days.map((d) => (
-                <th key={d.iso} className={`border-b border-l border-line p-3 text-left text-[11px] font-semibold uppercase tracking-[0.1em] ${d.short ? "bg-danger-soft text-danger" : "bg-subtle text-muted"}`}>
-                  {d.label}{d.short ? <span className="mt-0.5 block normal-case tracking-normal" data-testid="day-short">Short-staffed</span> : null}
+                <th key={d.iso} className={`border-b border-l border-line p-3 text-left text-[11px] font-semibold uppercase tracking-[0.1em] ${d.short ? "bg-danger-soft text-danger" : d.iso === today ? "bg-accent-soft text-accent" : "bg-subtle text-muted"}`}>
+                  {d.iso === today ? <span className="mb-0.5 block text-[10px]">Today</span> : null}{d.label}{d.short ? <span className="mt-0.5 block normal-case tracking-normal" data-testid="day-short">Short-staffed</span> : null}
                 </th>
               ))}
             </tr>
@@ -100,13 +103,24 @@ export function Board({ days, rows, jobs, rowKey, canAssign }: {
           <tbody>
             {rows.map((row) => (
               <tr key={row.id} data-testid={`row-${row.label}`}>
-                <th className={`sticky left-0 z-10 border-b border-line bg-card p-3 text-left align-top text-sm font-semibold ${row.personId === null && rowKey === "person" ? "text-warn" : ""}`}>{row.color ? <span className="mr-1.5 inline-block align-middle"><CategoryDot color={row.color} /></span> : null}{row.label}</th>
+                <th className={`sticky left-0 z-10 border-b border-line bg-card p-3 text-left align-top text-sm font-semibold ${row.personId === null && rowKey === "person" ? "text-warn" : ""}`}>
+                  <span className="flex items-center gap-2">
+                    {rowKey === "person" ? (
+                      <span className={`grid size-8 shrink-0 place-items-center rounded-full text-[11px] font-semibold ${row.personId ? "bg-info-soft text-info" : "bg-warn-soft text-warn"}`} aria-hidden>{row.personId ? initials(row.label) : "?"}</span>
+                    ) : row.color ? <CategoryDot color={row.color} /> : null}
+                    <span className="min-w-0">
+                      <span className="block truncate">{row.label}</span>
+                      <span className="block text-[11px] font-normal text-muted">{(() => { const n = days.reduce((c, d) => c + cellJobs(row, d.iso).length, 0); return `${n} job${n === 1 ? "" : "s"}`; })()}</span>
+                    </span>
+                  </span>
+                </th>
                 {days.map((d) => (
                   <td
                     key={d.iso}
-                    className="h-24 border-b border-l border-line p-1.5 align-top transition-colors"
-                    onDragOver={(e) => { if (canAssign && rowKey === "person") e.preventDefault(); }}
-                    onDrop={(e) => { e.preventDefault(); drop(e.dataTransfer.getData("text/job"), row); }}
+                    className={`h-24 border-b border-l border-line p-1.5 align-top transition-colors ${over === `${row.id}:${d.iso}` ? "bg-accent-soft ring-2 ring-inset ring-accent/40" : d.iso === today ? "bg-accent-soft/30" : ""}`}
+                    onDragOver={(e) => { if (canAssign && rowKey === "person" && row.personId) { e.preventDefault(); setOver(`${row.id}:${d.iso}`); } }}
+                    onDragLeave={() => setOver(null)}
+                    onDrop={(e) => { e.preventDefault(); setOver(null); drop(e.dataTransfer.getData("text/job"), row); }}
                   >
                     <div className="space-y-1">
                       {cellJobs(row, d.iso).map((j) => (
@@ -116,11 +130,11 @@ export function Board({ days, rows, jobs, rowKey, canAssign }: {
                           draggable={canAssign}
                           onDragStart={(e) => e.dataTransfer.setData("text/job", j.id)}
                           data-testid={`job-${j.id}`}
-                          className={`block rounded-[6px] border-l-[3px] px-2 py-1.5 transition hover:shadow-md ${canAssign ? "cursor-grab active:cursor-grabbing" : ""} ${STATUS_STYLE[j.status] ?? ""}`}
+                          className={`block rounded-brand border-l-4 px-2 py-1.5 shadow-sm transition hover:-translate-y-px hover:shadow-md ${canAssign ? "cursor-grab active:cursor-grabbing" : ""} ${STATUS_STYLE[j.status] ?? ""}`}
                         >
-                          <span className="flex items-center gap-1.5 truncate font-semibold">{rowKey !== "category" ? <CategoryDot color={j.categoryColor} /> : null}<span className="truncate">{rowKey === "property" ? j.title : j.property}</span></span>
+                          <span className="block truncate text-[11px] font-semibold text-muted">{j.timeLabel}</span>
+                          <span className="flex items-center gap-1.5 truncate text-[13px] font-semibold">{rowKey !== "category" ? <CategoryDot color={j.categoryColor} /> : null}<span className="truncate">{rowKey === "property" ? j.title : j.property}</span></span>
                           {rowKey === "person" ? <span className="block truncate text-[11px] text-muted">{j.categoryName}</span> : null}
-                          <span className="block truncate text-muted">{j.timeLabel}</span>
                           {j.tooShort ? <span className="block font-semibold text-danger">⚠ window too short</span> : null}
                           {j.openDecisions > 0 ? <span className="mt-0.5 inline-block rounded-full bg-danger px-1.5 text-[10px] font-bold uppercase tracking-wide text-white dark:text-[#26323e]" data-testid="job-decision-badge">decision</span> : null}
                         </Link>
@@ -135,7 +149,7 @@ export function Board({ days, rows, jobs, rowKey, canAssign }: {
       </div>
       <div className="mt-3 flex flex-wrap items-center gap-3 text-xs text-muted">
         {([["unassigned", "Unassigned"], ["scheduled", "Scheduled"], ["in_progress", "In progress"], ["completed", "Done"], ["needs_attention", "Needs attention"]] as const).map(([k, l]) => (
-          <span key={k} className="flex items-center gap-1.5"><span className={`inline-block h-3 w-3 rounded-sm border-l-[3px] ${STATUS_STYLE[k]}`} />{l}</span>
+          <span key={k} className="flex items-center gap-1.5"><span className={`inline-block h-3 w-3 rounded-sm border-l-4 ${STATUS_STYLE[k]}`} />{l}</span>
         ))}
       </div>
       {canAssign && rowKey === "person" ? <p className="mt-2 text-xs text-muted">Drag a job onto a person to assign it. On a phone, open the job and use Assign.</p> : null}

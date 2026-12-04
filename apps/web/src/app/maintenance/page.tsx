@@ -5,7 +5,11 @@ import { isManager, requireMaintenance } from "@/lib/access";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { fmtDate, one, WO_STATUS } from "@/lib/maintenance-ui";
 import { PRIORITY_TONE, TICKET_STATUS_TONE } from "@/lib/ticket-ui";
+import { Icon } from "@/components/shell/icons";
 import { MaintenanceTabs } from "./tabs";
+
+const STRIPE: Record<string, string> = { urgent: "border-l-danger", high: "border-l-warn", normal: "border-l-info", low: "border-l-line" };
+const TILE: Record<string, string> = { urgent: "bg-danger-soft text-danger", high: "bg-warn-soft text-warn", normal: "bg-info-soft text-info", low: "bg-subtle text-muted" };
 
 const OPEN = ["open", "in_progress", "waiting"];
 type Named = { name: string } | { name: string }[] | null;
@@ -26,6 +30,7 @@ export default async function MaintenancePage({ searchParams }: { searchParams: 
   if (mine) query = query.eq("owner_person_id", access.person_id);
   const [{ data: rows }, { data: props }] = await Promise.all([query, supabase.from("properties").select("id, name").is("archived_at", null).order("name")]);
   const list = rows ?? [];
+  const now = new Date().toISOString();
   const open = list.filter((r) => OPEN.includes(r.status));
   const rank: Record<string, number> = { urgent: 0, high: 1, normal: 2, low: 3 };
   const sorted = show === "open" ? [...list].sort((a, b) => rank[a.priority]! - rank[b.priority]! || (a.due_at ?? "9").localeCompare(b.due_at ?? "9")) : list;
@@ -41,8 +46,8 @@ export default async function MaintenancePage({ searchParams }: { searchParams: 
       <PageHeader title="Maintenance" description="Repairs and planned upkeep at every property. Work orders that take a hotel room out keep it out of order until they're done."
         actions={<><MaintenanceTabs active="orders" /><LinkButton href="/maintenance/new">New work order</LinkButton></>} />
       {show === "open" ? (
-        <div className="mb-5 grid gap-3 sm:grid-cols-4" data-testid="wo-stats">
-          <StatTile label="Open" value={open.length} />
+        <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4" data-testid="wo-stats">
+          <StatTile label="Open" value={open.length} href={href({ show: "open" })} />
           <StatTile label="Urgent or high" value={open.filter((r) => ["urgent", "high"].includes(r.priority)).length} tone={open.some((r) => r.priority === "urgent") ? "bad" : "default"} />
           <StatTile label="Holding a room" value={open.filter((r) => r.blocks_room).length} tone={open.some((r) => r.blocks_room) ? "warn" : "default"} />
           <StatTile label="Waiting on a vendor" value={open.filter((r) => r.status === "waiting" && r.vendor_requested_at).length} />
@@ -71,18 +76,25 @@ export default async function MaintenancePage({ searchParams }: { searchParams: 
               const who = one(r.people as { full_name: string } | { full_name: string }[] | null)?.full_name ?? one(r.vendors as Named)?.name;
               return (
                 <li key={r.id}>
-                  <Link href={`/maintenance/${r.id}`} className="flex flex-wrap items-center justify-between gap-2 px-5 py-3 hover:bg-subtle" data-testid="work-order-row">
-                    <span className="min-w-0">
-                      <span className="block font-semibold">{r.title}</span>
-                      <span className="text-sm text-muted">{one(r.properties as Named)?.name}{room ? ` · ${/^\d/.test(room) ? `Room ${room}` : room}` : ""}{asset ? ` · ${asset}` : ""}
-                        {who ? ` · ${who}` : " · unassigned"}{r.due_at ? ` · due ${fmtDate(r.due_at)}` : ""}</span>
+                  <Link href={`/maintenance/${r.id}`} className={`flex items-center gap-4 border-l-4 px-4 py-3.5 hover:bg-subtle/60 ${STRIPE[r.priority] ?? "border-l-line"} ${OPEN.includes(r.status) ? "" : "opacity-70"}`} data-testid="work-order-row">
+                    <span className={`hidden size-10 shrink-0 place-items-center rounded-brand sm:grid ${TILE[r.priority] ?? TILE.low}`} aria-hidden>
+                      <Icon name={r.pm_plan_id ? "schedule" : r.priority === "urgent" ? "alert" : "maintenance"} className="size-5" />
                     </span>
-                    <span className="flex flex-wrap gap-1.5">
+                    <span className="min-w-0 flex-1">
+                      <span className="block font-semibold">{r.title}</span>
+                      <span className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-sm text-muted">
+                        <span className="inline-flex items-center gap-1"><Icon name="properties" className="size-3.5" />{one(r.properties as Named)?.name}{room ? ` · ${/^\d/.test(room) ? `Room ${room}` : room}` : ""}{asset ? ` · ${asset}` : ""}</span>
+                        <span className={`inline-flex items-center gap-1 ${who ? "" : "font-semibold text-warn"}`}><Icon name="me" className="size-3.5" />{who ?? "unassigned"}</span>
+                        {r.due_at ? <span className={`inline-flex items-center gap-1 ${OPEN.includes(r.status) && r.due_at < now ? "font-semibold text-danger" : ""}`}><Icon name="clock" className="size-3.5" />due {fmtDate(r.due_at)}</span> : null}
+                      </span>
+                    </span>
+                    <span className="flex shrink-0 flex-col items-end gap-1.5 sm:flex-row sm:items-center">
                       {r.pm_plan_id ? <Badge tone="info">planned</Badge> : null}
                       {r.blocks_room && OPEN.includes(r.status) ? <Badge tone="warn">room out</Badge> : null}
                       <Badge tone={PRIORITY_TONE[r.priority]}>{r.priority}</Badge>
                       <Badge tone={TICKET_STATUS_TONE[r.status]}>{WO_STATUS[r.status] ?? r.status}</Badge>
                     </span>
+                    <Icon name="chevron" className="hidden size-4 shrink-0 text-muted sm:block" />
                   </Link>
                 </li>
               );

@@ -8,7 +8,8 @@ import { loadCategories } from "@/lib/server/categories";
 import { requireAccess } from "@/lib/access";
 import { decisionsByIds } from "@/lib/server/decision-views";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import { Board, type BoardJob, type BoardRow } from "./board";
+import { Icon } from "@/components/shell/icons";
+import { Board, STATUS_STYLE, type BoardJob, type BoardRow } from "./board";
 
 const DISPLAY_TZ = "America/New_York";
 
@@ -89,9 +90,9 @@ export default async function SchedulePage({ searchParams }: {
         actions={canAssign ? <LinkButton href="/jobs/new">New job</LinkButton> : null} />
       <div className="mb-4 flex flex-wrap items-center gap-2">
         <nav aria-label="Dates" className="inline-flex rounded-brand border border-line bg-card p-0.5 text-sm font-semibold">
-          <Link className="rounded-[7px] px-3 py-1.5 text-muted hover:text-fg" href={link({ start: addDays(start, -nDays) })} aria-label="Earlier">← Earlier</Link>
+          <Link className="rounded-[7px] px-3 py-1.5 text-muted hover:text-fg" href={link({ start: addDays(start, -nDays) })} aria-label="Earlier"><span className="inline-flex items-center gap-1"><Icon name="chevron" className="size-4 rotate-180" />Earlier</span></Link>
           <Link className="rounded-[7px] px-3 py-1.5 hover:bg-subtle" href={link({ start: today })}>Today</Link>
-          <Link className="rounded-[7px] px-3 py-1.5 text-muted hover:text-fg" href={link({ start: addDays(start, nDays) })} aria-label="Later">Later →</Link>
+          <Link className="rounded-[7px] px-3 py-1.5 text-muted hover:text-fg" href={link({ start: addDays(start, nDays) })} aria-label="Later"><span className="inline-flex items-center gap-1">Later<Icon name="chevron" className="size-4" /></span></Link>
         </nav>
         <Segmented label="View" items={[
           { href: link({ view: "day" }), label: "Day", active: view === "day" },
@@ -131,12 +132,12 @@ export default async function SchedulePage({ searchParams }: {
       {view === "list" ? (
         <div className="space-y-3" data-testid="schedule-list">
           {days.map((d, i) => (
-            <Card key={d} title={dayLabels[i]!.label} padded={false}>
+            <Card key={d} title={<span className="flex items-center gap-2">{dayLabels[i]!.label}{d === today ? <span className="rounded-full bg-accent-soft px-2 py-0.5 font-body text-xs font-semibold text-accent">Today</span> : null}<span className="font-body text-sm font-normal text-muted">{boardJobs.filter((j) => j.day === d).length} jobs</span></span>} padded={false}>
               <ul className="divide-y divide-line border-t border-line text-sm">
                 {boardJobs.filter((j) => j.day === d).map((j) => (
                   <li key={j.id}>
-                    <Link href={`/jobs/${j.id}`} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-5 py-3 hover:bg-subtle">
-                      <span className="w-28 shrink-0 font-display">{j.timeLabel}</span>
+                    <Link href={`/jobs/${j.id}`} className={`flex flex-wrap items-center gap-x-3 gap-y-1 border-l-4 px-5 py-3 hover:brightness-[0.98] ${(STATUS_STYLE[j.status] ?? "").replace(/bg-\S+/, "bg-card")}`}>
+                      <span className="w-32 shrink-0 font-display">{j.timeLabel}</span>
                       <span className="font-semibold">{j.property}</span><span className="text-muted">{j.title}</span>
                       <span className="flex flex-wrap gap-1.5 sm:ml-auto">
                         {j.categoryName ? <CategoryBadge name={j.categoryName} color={j.categoryColor} /> : null}
@@ -153,7 +154,7 @@ export default async function SchedulePage({ searchParams }: {
           ))}
         </div>
       ) : (
-        <Board days={dayLabels.map((d) => ({ ...d, short: gapDays.has(d.iso) }))} rows={rows} jobs={boardJobs} rowKey={by} canAssign={canAssign} />
+        <Board days={dayLabels.map((d) => ({ ...d, short: gapDays.has(d.iso) }))} rows={rows} jobs={boardJobs} rowKey={by} canAssign={canAssign} today={today} />
       )}
     </AppShell>
   );
