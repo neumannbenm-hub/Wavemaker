@@ -213,34 +213,50 @@ export async function addAssetFile(_p: FormState, f: FormData): Promise<FormStat
 
 const Plan = z.object({
   id: optUuid, property_id: z.uuid(), unit_id: optUuid, asset_id: optUuid,
+  work_type: z.enum(["maintenance", "deep_clean", "job"]), category_id: optUuid,
+  rooms_per_run: z.union([z.coerce.number().int().min(1).max(500), z.literal("")]).transform((v) => (v === "" ? null : v)),
+  estimated_minutes: z.union([z.coerce.number().int().min(1).max(10080), z.literal("")]).transform((v) => (v === "" ? null : v)),
   title: z.string().trim().min(1).max(200), body: z.string().trim().max(4000),
   every_count: z.coerce.number().int().min(1).max(365), every_unit: z.enum(["day", "week", "month", "year"]),
   next_due_on: z.iso.date(), lead_days: z.coerce.number().int().min(0).max(90),
   priority: z.enum(PRIORITIES), assignee_person_id: optUuid, vendor_id: optUuid, blocks_room: checkbox, active: checkbox,
 });
 
+/** Add or change a recurring schedule: a deep clean (optionally rotating through a hotel's rooms), another repeating job, or planned maintenance. */
 export async function savePlan(_p: FormState, f: FormData): Promise<FormState> {
   await requireManager();
   const [unitProp, unit] = g(f, "unit").split(":");
   const [assetProp, asset] = g(f, "asset").split(":");
   const property = g(f, "property_id") || unitProp || assetProp || "";
   if ((unitProp && unitProp !== property) || (assetProp && assetProp !== property)) return { status: "error", message: "The room and the equipment must be at the chosen property." };
-  const p = Plan.safeParse({ id: g(f, "id"), property_id: property, unit_id: unit ?? "", asset_id: asset ?? "", title: g(f, "title"), body: g(f, "body"),
+  const p = Plan.safeParse({ id: g(f, "id"), property_id: property, unit_id: unit ?? "", asset_id: asset ?? "",
+    work_type: g(f, "work_type") || "maintenance", category_id: g(f, "category_id"), rooms_per_run: g(f, "rooms_per_run"), estimated_minutes: g(f, "estimated_minutes"),
+    title: g(f, "title"), body: g(f, "body"),
     every_count: g(f, "every_count") || "1", every_unit: g(f, "every_unit") || "month", next_due_on: g(f, "next_due_on"), lead_days: g(f, "lead_days") || "7",
     priority: g(f, "priority") || "normal", assignee_person_id: g(f, "assignee_person_id"), vendor_id: g(f, "vendor_id"),
     blocks_room: f.get("blocks_room") ?? undefined, active: f.get("active") ?? (g(f, "id") ? undefined : "on") });
   if (!p.success) return { status: "error", message: "Give it a name, how often, and the next due date." };
   const bad = noCodes({ title: p.data.title, body: p.data.body });
   if (bad) return { status: "error", message: bad };
+  if (p.data.work_type === "job" && !p.data.category_id) return { status: "error", message: "Pick the kind of work (category)." };
+  const row = {
+    ...p.data,
+    // Only maintenance makes work orders (vendor, equipment, taking the room out); only deep cleans rotate through rooms.
+    vendor_id: p.data.work_type === "maintenance" ? p.data.vendor_id : null,
+    asset_id: p.data.work_type === "maintenance" ? p.data.asset_id : null,
+    blocks_room: p.data.work_type === "maintenance" ? p.data.blocks_room : false,
+    category_id: p.data.work_type === "job" ? p.data.category_id : null,
+    rooms_per_run: p.data.work_type === "deep_clean" && !p.data.unit_id ? p.data.rooms_per_run : null,
+  };
+  const { id, ...fields } = row;
   const supabase = await createSupabaseServerClient();
-  const { id, ...row } = p.data;
-  const res = id ? await supabase.from("maintenance_plans").update(row).eq("id", id).select("id") : await supabase.from("maintenance_plans").insert(row).select("id");
-  if (res.error || !res.data?.length) return { status: "error", message: res.error ? dbError(res.error, "Only this property's managers set maintenance schedules.") : "Not saved." };
-  revalidatePath("/maintenance/schedules");
-  return { status: "ok", message: id ? "Saved." : "Schedule added. Its work orders appear the set number of days before each due date." };
+  const res = id ? await supabase.from("maintenance_plans").update(fields).eq("id", id).select("id") : await supabase.from("maintenance_plans").insert(fields).select("id");
+  if (res.error || !res.data?.length) return { status: "error", message: res.error ? dbError(res.error, "Only this property's managers set schedules.") : "Not saved." };
+  revalidatePath("/recurring");
+  return { status: "ok", message: id ? "Saved." : `Schedule added. Its ${p.data.work_type === "maintenance" ? "work orders" : "jobs"} appear the set number of days before each due date.` };
 }
 
-/** Make this property's due work orders now instead of waiting for the morning run. */
+/** Make this property's due work orders and jobs now instead of waiting for the morning run. */
 export async function runPlansNow(_p: FormState, f: FormData): Promise<FormState> {
   await requireManager();
   const prop = z.uuid().safeParse(g(f, "property_id"));
@@ -249,6 +265,7 @@ export async function runPlansNow(_p: FormState, f: FormData): Promise<FormState
   const { data, error } = await supabase.rpc("generate_maintenance_now", { p_property: prop.data });
   if (error) return { status: "error", message: error.message };
   revalidatePath("/maintenance");
-  revalidatePath("/maintenance/schedules");
-  return { status: "ok", message: data ? `${data} work order${data === 1 ? "" : "s"} made.` : "Nothing is due yet." };
+  revalidatePath("/recurring");
+  revalidatePath("/schedule");
+  return { status: "ok", message: data ? `${data} work order${data === 1 ? "" : "s"} or job${data === 1 ? "" : "s"} made.` : "Nothing is due yet." };
 }

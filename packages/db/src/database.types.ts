@@ -2320,6 +2320,7 @@ export type Database = {
           notes: string;
           parent_job_id: string | null;
           pay_amount: number | null;
+          plan_id: string | null;
           priority_rank: number | null;
           property_id: string;
           required_skills: string[];
@@ -2355,6 +2356,7 @@ export type Database = {
           notes?: string;
           parent_job_id?: string | null;
           pay_amount?: number | null;
+          plan_id?: string | null;
           priority_rank?: number | null;
           property_id: string;
           required_skills?: string[];
@@ -2389,6 +2391,7 @@ export type Database = {
           notes?: string;
           parent_job_id?: string | null;
           pay_amount?: number | null;
+          plan_id?: string | null;
           priority_rank?: number | null;
           property_id?: string;
           required_skills?: string[];
@@ -2434,6 +2437,13 @@ export type Database = {
             columns: ["parent_job_id"];
             isOneToOne: false;
             referencedRelation: "jobs";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "jobs_plan_id_fkey";
+            columns: ["plan_id"];
+            isOneToOne: false;
+            referencedRelation: "maintenance_plans";
             referencedColumns: ["id"];
           },
           {
@@ -2626,6 +2636,7 @@ export type Database = {
           assignee_person_id: string | null;
           blocks_room: boolean;
           body: string;
+          category_id: string | null;
           created_at: string;
           estimated_minutes: number | null;
           every_count: number;
@@ -2637,10 +2648,12 @@ export type Database = {
           next_due_on: string;
           priority: string;
           property_id: string;
+          rooms_per_run: number | null;
           title: string;
           unit_id: string | null;
           updated_at: string;
           vendor_id: string | null;
+          work_type: string;
         };
         ComputedFields: never;
         Insert: {
@@ -2651,6 +2664,7 @@ export type Database = {
           assignee_person_id?: string | null;
           blocks_room?: boolean;
           body?: string;
+          category_id?: string | null;
           created_at?: string;
           estimated_minutes?: number | null;
           every_count: number;
@@ -2662,10 +2676,12 @@ export type Database = {
           next_due_on: string;
           priority?: string;
           property_id: string;
+          rooms_per_run?: number | null;
           title: string;
           unit_id?: string | null;
           updated_at?: string;
           vendor_id?: string | null;
+          work_type?: string;
         };
         Update: {
           active?: boolean;
@@ -2675,6 +2691,7 @@ export type Database = {
           assignee_person_id?: string | null;
           blocks_room?: boolean;
           body?: string;
+          category_id?: string | null;
           created_at?: string;
           estimated_minutes?: number | null;
           every_count?: number;
@@ -2686,10 +2703,12 @@ export type Database = {
           next_due_on?: string;
           priority?: string;
           property_id?: string;
+          rooms_per_run?: number | null;
           title?: string;
           unit_id?: string | null;
           updated_at?: string;
           vendor_id?: string | null;
+          work_type?: string;
         };
         Relationships: [
           {
@@ -2704,6 +2723,13 @@ export type Database = {
             columns: ["assignee_person_id"];
             isOneToOne: false;
             referencedRelation: "people";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "maintenance_plans_category_id_fkey";
+            columns: ["category_id"];
+            isOneToOne: false;
+            referencedRelation: "work_categories";
             referencedColumns: ["id"];
           },
           {

@@ -59,7 +59,7 @@ test("a maintenance schedule makes one work order per due date, and equipment ke
   const run = page.getByTestId("run-plans");
   await run.getByLabel("Property").selectOption({ label: "Sample Hotel B" });
   await run.getByRole("button", { name: "Make them now" }).click();
-  await expect(run.getByRole("status")).toHaveText("1 work order made.");
+  await expect(run.getByRole("status")).toHaveText("1 work order or job made.");
   await run.getByRole("button", { name: "Make them now" }).click();
   await expect(run.getByRole("status")).toHaveText("Nothing is due yet.");
 

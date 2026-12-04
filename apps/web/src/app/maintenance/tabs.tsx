@@ -5,7 +5,7 @@ export function MaintenanceTabs({ active }: { active: "orders" | "equipment" | "
     <Segmented label="Maintenance" items={[
       { href: "/maintenance", label: "Work orders", active: active === "orders" },
       { href: "/maintenance/equipment", label: "Equipment", active: active === "equipment" },
-      { href: "/maintenance/schedules", label: "Schedules", active: active === "schedules" },
+      { href: "/recurring?kind=maintenance", label: "Schedules", active: active === "schedules" },
     ]} />
   );
 }

@@ -18,7 +18,8 @@
     "vendors": "Vendors",
     "hotels": "Hotels",
     "myRooms": "My rooms",
-    "maintenance": "Maintenance"
+    "maintenance": "Maintenance",
+    "recurring": "Recurring work"
   },
   "login": {
     "title": "Sign in",
@@ -115,6 +116,7 @@
     "takeInspection": "Take this inspection",
     "requestsTitle": "Guest requests",
     "requestDue": "Due by {time}",
-    "requestDone": "Done"
+    "requestDone": "Done",
+    "type_deep_clean": "Deep clean"
   }
 }

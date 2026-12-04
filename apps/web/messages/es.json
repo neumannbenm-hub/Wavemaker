@@ -18,7 +18,8 @@
     "vendors": "Proveedores",
     "hotels": "Hoteles",
     "myRooms": "Mis habitaciones",
-    "maintenance": "Mantenimiento"
+    "maintenance": "Mantenimiento",
+    "recurring": "Trabajo recurrente"
   },
   "login": {
     "title": "Iniciar sesión",
@@ -115,6 +116,7 @@
     "takeInspection": "Tomar esta inspección",
     "requestsTitle": "Pedidos de huéspedes",
     "requestDue": "Para las {time}",
-    "requestDone": "Hecho"
+    "requestDone": "Hecho",
+    "type_deep_clean": "Limpieza profunda"
   }
 }

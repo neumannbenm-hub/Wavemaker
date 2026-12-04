@@ -6,7 +6,7 @@ import { requireManager } from "@/lib/access";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { copyTemplate, newChecklistVersion, retireTemplateItem, saveTemplateItem, uploadReference } from "../../staff-admin-actions";
 
-const TYPE: Record<string, string> = { departure: "Checkout clean", stayover: "Stayover", inspection: "Inspection", reclean: "Re-clean", arrival: "Pre-arrival", room_move: "Room move" };
+const TYPE: Record<string, string> = { departure: "Checkout clean", stayover: "Stayover", inspection: "Inspection", reclean: "Re-clean", deep_clean: "Deep clean", arrival: "Pre-arrival", room_move: "Room move" };
 const ON_FAIL: Record<string, string> = { reclean: "Re-clean", work_order: "Work order", note: "Just note it" };
 type I18n = Record<string, string> | null;
 

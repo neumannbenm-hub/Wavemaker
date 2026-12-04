@@ -326,6 +326,23 @@ Screen" gives them an icon and lets it open full screen.
    The equipment's history and the hotel report (**Cost of closed work**) include parts.
 6. Add your own parts on a property's **Supplies** page with the category **Maintenance part**.
 
+### Demo script (recurring work: deep cleans, repeating jobs, planned maintenance)
+
+1. Sign in as the sample owner and open **Recurring work** in the menu. Every repeating job is here,
+   with filters for deep cleans, other repeating jobs and maintenance. (Maintenance → Schedules opens it too.)
+2. Add a schedule: kind **Deep clean**, property Sample Hotel B, every 1 week, next due today,
+   **Rooms each time** 2. The card shows the rotation: how many rooms, how often each gets one, and which
+   rooms have gone longest (or never had one).
+3. Under **Make what's due now**, pick Sample Hotel B and press the button. Two deep cleans appear, for
+   the rooms longest without one, skipping rooms with a guest staying. Pressing again makes nothing new.
+4. Assign one to the sample room attendant on the **Assign** board. On their phone it shows as
+   **Deep clean** with the deep-clean checklist (English and Spanish). Finishing it marks the room clean.
+5. A rental deep clean (for example Sample Lakeview Cottage every 3 months) is placed on the first day
+   from the due date with no guest staying.
+6. **Other repeating job** covers anything else (landscaping, pool, smoke alarms) in its work category,
+   assigned to whoever you choose. **Maintenance** still makes work orders, as before.
+7. Edit the deep-clean checklists like any other under the hotel's **Checklists** page.
+
 ---
 
 ## Go-live checklist
