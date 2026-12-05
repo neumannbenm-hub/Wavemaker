@@ -52,7 +52,7 @@ export default async function IntegrationsPage() {
                 <p className="text-sm text-muted">
                   {cred ? `Saved ${new Date(cred.rotated_at ?? cred.created_at).toLocaleDateString()} (${cred.kind.replace("_", " ")})` : "Not set"}
                 </p>
-                <CredentialForm connectionId={c.id} hasCredential={Boolean(cred)} />
+                <CredentialForm connectionId={c.id} system={c.system} hasCredential={Boolean(cred)} />
               </div>
 
               <div className="space-y-2">

@@ -4,6 +4,7 @@
  */
 import { createHotelStubSource, CLOUDBEDS_STUB_LISTING, MEWS_STUB_LISTING } from "./hotel-stub";
 import { createMcpClient } from "./mcp-client";
+import { createMewsApiAdapter, parseMewsCredential } from "./mews";
 import {
   createOwnerRezApiAdapter, createOwnerRezBrowserAdapter, createOwnerRezMcpAdapter, createOwnerRezStubAdapter,
   type BrowserDriver, type OwnerRezMcpToolMap, type StubOverrides,
@@ -19,6 +20,8 @@ export interface SourceContext {
   browserDriver?: BrowserDriver | null;
   stubOverrides?: StubOverrides;
   today?: Date;
+  /** Days ahead to read on a first sync. */
+  horizonDays?: number;
 }
 
 export type PmsSystem = "ownerrez" | "cloudbeds" | "mews";
@@ -50,5 +53,10 @@ export function createReservationSource(system: PmsSystem, mode: ConnectionMode,
   if (mode === "stub") {
     return createHotelStubSource(system, system === "cloudbeds" ? CLOUDBEDS_STUB_LISTING : MEWS_STUB_LISTING, ctx.today);
   }
-  return unsupportedSource(system, mode, `${system === "cloudbeds" ? "Cloudbeds" : "Mews"} ${mode} mode arrives in Phase 5a.`);
+  if (system === "mews" && mode === "api") {
+    return createMewsApiAdapter({ getCredentials: async () => parseMewsCredential(await ctx.getCredential()), horizonDays: ctx.horizonDays });
+  }
+  return unsupportedSource(system, mode, system === "cloudbeds"
+    ? `Cloudbeds ${mode} mode isn't built yet; it comes after Mews.`
+    : `Mews connects in API mode only.`);
 }

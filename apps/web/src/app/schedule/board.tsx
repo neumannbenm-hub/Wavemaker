@@ -18,6 +18,7 @@ export interface BoardJob {
   propertyId: string;
   day: string; // YYYY-MM-DD local
   timeLabel: string;
+  startLabel: string;
   status: string;
   assigneeId: string | null;
   tooShort: boolean;
@@ -132,7 +133,7 @@ export function Board({ days, rows, jobs, rowKey, canAssign, today }: {
                           data-testid={`job-${j.id}`}
                           className={`block rounded-brand border-l-4 px-2 py-1.5 shadow-sm transition hover:-translate-y-px hover:shadow-md ${canAssign ? "cursor-grab active:cursor-grabbing" : ""} ${STATUS_STYLE[j.status] ?? ""}`}
                         >
-                          <span className="block truncate text-[11px] font-semibold text-muted">{j.timeLabel}</span>
+                          <span className="block truncate text-[11px] font-semibold text-muted" title={j.timeLabel}>{j.startLabel}</span>
                           <span className="flex items-center gap-1.5 truncate text-[13px] font-semibold">{rowKey !== "category" ? <CategoryDot color={j.categoryColor} /> : null}<span className="truncate">{rowKey === "property" ? j.title : j.property}</span></span>
                           {rowKey === "person" ? <span className="block truncate text-[11px] text-muted">{j.categoryName}</span> : null}
                           {j.tooShort ? <span className="block font-semibold text-danger">⚠ window too short</span> : null}

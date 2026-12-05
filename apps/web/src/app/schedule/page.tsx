@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { localDate, localTime } from "@bg/core";
 import { AppShell } from "@/components/app-shell";
-import { Badge, Card, EmptyState, LinkButton, PageHeader, Segmented, Select, StatusBadge } from "@/components/ui";
+import { Badge, Card, LinkButton, PageHeader, Segmented, Select, StatusBadge } from "@/components/ui";
 import { CategoryBadge } from "@/components/category-badge";
 import { DecisionCard } from "@/components/decision-card";
 import { loadCategories } from "@/lib/server/categories";
@@ -66,6 +66,7 @@ export default async function SchedulePage({ searchParams }: {
     return {
       id: j.id, title: j.title || j.kind, kind: j.kind, property: p?.name ?? "", propertyId: j.property_id,
       day: localDate(s, tz),
+      startLabel: localTime(s, tz),
       timeLabel: `${localTime(new Date(j.window_start), tz)}–${localTime(new Date(j.window_end), tz)}${localDate(new Date(j.window_end), tz) !== localDate(new Date(j.window_start), tz) ? " (+)" : ""}`,
       categoryId: j.category_id, categoryName: catById.get(j.category_id ?? "")?.name ?? "", categoryColor: catById.get(j.category_id ?? "")?.color ?? "slate",
       status: j.status, assigneeId: j.assignee_person_id, tooShort: Boolean(j.window_too_short), openDecisions: openByJob.get(j.id) ?? 0,
@@ -83,6 +84,45 @@ export default async function SchedulePage({ searchParams }: {
     const params = new URLSearchParams({ start, view, by, ...(sp.category ? { category: sp.category } : {}), ...(sp.property ? { property: sp.property } : {}), ...patch });
     return `/schedule?${params.toString()}`;
   };
+
+  const assigneeName = new Map((people ?? []).map((p) => [p.id, p.full_name]));
+  const listView = (testId: string) => (
+    <div className="space-y-3" data-testid={testId}>
+      {days.map((d, i) => {
+        const dayJobs = boardJobs.filter((j) => j.day === d);
+        if (!dayJobs.length) {
+          return (
+            <p key={d} className="flex items-center gap-2 rounded-brand border border-dashed border-line px-4 py-2.5 text-sm text-muted">
+              <span className="font-semibold text-fg">{dayLabels[i]!.label}</span>{d === today ? <span className="rounded-full bg-accent-soft px-2 py-0.5 text-xs font-semibold text-accent">Today</span> : null}<span>· Nothing scheduled</span>
+            </p>
+          );
+        }
+        return (
+          <Card key={d} title={<span className="flex flex-wrap items-center gap-2">{dayLabels[i]!.label}{d === today ? <span className="rounded-full bg-accent-soft px-2 py-0.5 font-body text-xs font-semibold text-accent">Today</span> : null}<span className="font-body text-sm font-normal text-muted">{dayJobs.length} job{dayJobs.length === 1 ? "" : "s"}</span></span>} padded={false}>
+            <ul className="divide-y divide-line border-t border-line text-sm">
+              {dayJobs.map((j) => (
+                <li key={j.id}>
+                  <Link href={`/jobs/${j.id}`} className={`flex flex-wrap items-center gap-x-3 gap-y-1 border-l-4 px-5 py-3 hover:brightness-[0.98] ${(STATUS_STYLE[j.status] ?? "").replace(/bg-\S+/, "bg-card")}`}>
+                    <span className="w-32 shrink-0 font-display">{j.timeLabel}</span>
+                    <span className="min-w-0">
+                      <span className="block font-semibold">{j.property}</span>
+                      <span className="block text-muted">{j.title}{j.assigneeId ? ` · ${assigneeName.get(j.assigneeId) ?? ""}` : ""}</span>
+                    </span>
+                    <span className="flex flex-wrap gap-1.5 sm:ml-auto">
+                      {j.categoryName ? <CategoryBadge name={j.categoryName} color={j.categoryColor} /> : null}
+                      <StatusBadge status={j.status} />
+                      {j.tooShort ? <Badge tone="bad">window too short</Badge> : null}
+                      {j.openDecisions ? <Badge tone="bad">decision</Badge> : null}
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </Card>
+        );
+      })}
+    </div>
+  );
 
   return (
     <AppShell access={access}>
@@ -129,32 +169,14 @@ export default async function SchedulePage({ searchParams }: {
         </Card>
       ) : null}
 
-      {view === "list" ? (
-        <div className="space-y-3" data-testid="schedule-list">
-          {days.map((d, i) => (
-            <Card key={d} title={<span className="flex items-center gap-2">{dayLabels[i]!.label}{d === today ? <span className="rounded-full bg-accent-soft px-2 py-0.5 font-body text-xs font-semibold text-accent">Today</span> : null}<span className="font-body text-sm font-normal text-muted">{boardJobs.filter((j) => j.day === d).length} jobs</span></span>} padded={false}>
-              <ul className="divide-y divide-line border-t border-line text-sm">
-                {boardJobs.filter((j) => j.day === d).map((j) => (
-                  <li key={j.id}>
-                    <Link href={`/jobs/${j.id}`} className={`flex flex-wrap items-center gap-x-3 gap-y-1 border-l-4 px-5 py-3 hover:brightness-[0.98] ${(STATUS_STYLE[j.status] ?? "").replace(/bg-\S+/, "bg-card")}`}>
-                      <span className="w-32 shrink-0 font-display">{j.timeLabel}</span>
-                      <span className="font-semibold">{j.property}</span><span className="text-muted">{j.title}</span>
-                      <span className="flex flex-wrap gap-1.5 sm:ml-auto">
-                        {j.categoryName ? <CategoryBadge name={j.categoryName} color={j.categoryColor} /> : null}
-                        <StatusBadge status={j.status} />
-                        {j.tooShort ? <Badge tone="bad">window too short</Badge> : null}
-                        {j.openDecisions ? <Badge tone="bad">decision</Badge> : null}
-                      </span>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-              {boardJobs.every((j) => j.day !== d) ? <div className="p-5 pt-0"><EmptyState title="Nothing scheduled" /></div> : null}
-            </Card>
-          ))}
-        </div>
-      ) : (
-        <Board days={dayLabels.map((d) => ({ ...d, short: gapDays.has(d.iso) }))} rows={rows} jobs={boardJobs} rowKey={by} canAssign={canAssign} today={today} />
+      {view === "list" ? listView("schedule-list") : (
+        <>
+          {/* Phones get the same jobs as a list; the grid needs a wide screen. */}
+          <div className="lg:hidden">{listView("schedule-phone-list")}</div>
+          <div className="hidden lg:block">
+            <Board days={dayLabels.map((d) => ({ ...d, short: gapDays.has(d.iso) }))} rows={rows} jobs={boardJobs} rowKey={by} canAssign={canAssign} today={today} />
+          </div>
+        </>
       )}
     </AppShell>
   );

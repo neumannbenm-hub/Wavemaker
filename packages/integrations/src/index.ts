@@ -6,3 +6,4 @@ export * from "./mcp-client";
 export * from "./hotel-stub";
 export * from "./sms";
 export * from "./email";
+export * from "./mews";

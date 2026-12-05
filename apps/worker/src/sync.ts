@@ -4,7 +4,7 @@
  * Every run is recorded in integration_runs and shown on the health panel.
  */
 import { computeTurnovers, localDate, type Logger } from "@bg/core";
-import { createReservationSource, type PmsReservation, type PmsSystem } from "@bg/integrations";
+import { createReservationSource, type PmsListing, type PmsReservation, type PmsSystem } from "@bg/integrations";
 import type { OwnerRezMcpToolMap, StubOverrides } from "@bg/integrations/ownerrez";
 import { getSetting, type Sql } from "./db";
 import { planHotelTasks, recordPmsEvents } from "./housekeeping";
@@ -25,6 +25,8 @@ export interface SyncOutcome {
   turnovers: { created: number; updated: number; cancelled: number };
   moved: { job_id: string; person_id: string; cancelled?: boolean }[];
   unmatchedListings: { externalId: string; name: string }[];
+  /** Hotel rooms linked or added from the booking system on this run. */
+  roomsLinked?: number;
   error?: string;
 }
 
@@ -54,7 +56,9 @@ export async function syncConnection(sql: Sql, log: Logger, connectionId: string
         [JSON.stringify(anchor)],
       );
     }
+    const horizonDays = Number(await getSetting(sql, "scheduling.sync_horizon_days", 60));
     const source = createReservationSource(conn.system, conn.mode, {
+      horizonDays,
       today: anchor ? new Date(`${anchor}T12:00:00Z`) : undefined,
       getCredential: async () => {
         if (!conn.credential_id) return null;
@@ -66,10 +70,9 @@ export async function syncConnection(sql: Sql, log: Logger, connectionId: string
       stubOverrides: conn.system === "ownerrez" ? await getSetting<StubOverrides>(sql, "stub.ownerrez.overrides", {}) : undefined,
     });
 
-    const horizonDays = Number(await getSetting(sql, "scheduling.sync_horizon_days", 60));
     const listings = await source.listProperties();
-    const props = await sql<{ id: string; pms_property_id: string; status: string }>(
-      `select id, pms_property_id, status from public.properties where pms_system = $1 and pms_property_id is not null`,
+    const props = await sql<{ id: string; pms_property_id: string; status: string; business_unit: string; archived_at: string | null }>(
+      `select id, pms_property_id, status, business_unit, archived_at from public.properties where pms_system = $1 and pms_property_id is not null`,
       [conn.system],
     );
     const propByExt = new Map(props.map((p) => [p.pms_property_id, p]));
@@ -79,6 +82,13 @@ export async function syncConnection(sql: Sql, log: Logger, connectionId: string
     const since = conn.last_success_at ?? new Date(Date.now() - 30 * 86400_000).toISOString();
     const reservations = await source.listReservationsChangedSince(since);
     outcome.read = reservations.length;
+
+    // Hotels: link each booking-system room to its room in the app, so nobody copies room codes by hand.
+    for (const l of listings) {
+      const p = propByExt.get(l.externalId);
+      if (!p || p.business_unit !== "hotel" || p.archived_at || !l.rooms?.length) continue;
+      outcome.roomsLinked = (outcome.roomsLinked ?? 0) + (await linkRooms(sql, p.id, l.rooms));
+    }
 
     const units = await sql<{ id: string; property_id: string; pms_unit_id: string | null; name: string }>(
       `select id, property_id, pms_unit_id, name from public.units where archived_at is null and property_id = any($1::uuid[])`,
@@ -210,4 +220,48 @@ export async function connectionsToSync(sql: Sql): Promise<string[]> {
     `select id from public.integration_connections where archived_at is null and system in ('ownerrez', 'cloudbeds', 'mews')`,
   );
   return rows.map((r) => r.id);
+}
+
+/**
+ * Links booking-system rooms to the app's rooms for one hotel:
+ * 1. already linked by the booking system's room id → keep (room type and floor filled in if empty);
+ * 2. otherwise a room with the same name (e.g. "101") that isn't linked yet → link it;
+ * 3. otherwise add the room, but only guest rooms (not parking spots or meeting rooms).
+ * Never unlinks, renames or archives a room: people stay in charge of that.
+ */
+export async function linkRooms(
+  sql: Sql,
+  propertyId: string,
+  rooms: NonNullable<PmsListing["rooms"]>,
+): Promise<number> {
+  const existing = await sql<{ id: string; name: string; pms_unit_id: string | null }>(
+    `select id, name, pms_unit_id from public.units where property_id = $1 and archived_at is null`, [propertyId]);
+  const byExt = new Map(existing.filter((u) => u.pms_unit_id).map((u) => [u.pms_unit_id!, u]));
+  const byName = new Map(existing.map((u) => [u.name.trim().toLowerCase(), u]));
+  let n = 0;
+  for (const r of rooms) {
+    const name = r.name.trim();
+    if (!name) continue;
+    const linked = byExt.get(r.externalId);
+    if (linked) {
+      await sql(`update public.units set room_type = coalesce(room_type, $2), floor = coalesce(floor, $3) where id = $1 and (room_type is null or floor is null)`,
+        [linked.id, r.roomType ?? null, r.floor ?? null]);
+      continue;
+    }
+    const same = byName.get(name.toLowerCase());
+    if (same) {
+      if (same.pms_unit_id) continue; // that room is linked to a different booking-system room; leave it for a person
+      await sql(`update public.units set pms_unit_id = $2, room_type = coalesce(room_type, $3), floor = coalesce(floor, $4) where id = $1`,
+        [same.id, r.externalId, r.roomType ?? null, r.floor ?? null]);
+      same.pms_unit_id = r.externalId;
+      n++;
+      continue;
+    }
+    if (r.kind !== "room") continue; // unknown or not a guest room: don't add it
+    const [added] = await sql<{ id: string }>(
+      `insert into public.units (property_id, name, room_type, floor, pms_unit_id) values ($1, $2, $3, $4, $5)
+       on conflict do nothing returning id`, [propertyId, name, r.roomType ?? null, r.floor ?? null, r.externalId]);
+    if (added) { byName.set(name.toLowerCase(), { id: added.id, name, pms_unit_id: r.externalId }); n++; }
+  }
+  return n;
 }

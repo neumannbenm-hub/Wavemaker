@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Badge, Button, Select } from "@/components/ui";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import { simulateStubChange, syncNow } from "../actions";
+import { linkListing, simulateStubChange, syncNow } from "../actions";
 
 const PMS = new Set(["ownerrez", "cloudbeds", "mews"]);
 
@@ -17,6 +17,9 @@ export async function ConnectionHealth({ connection }: {
   const latest = runs?.[0];
   const unmatched = ((latest?.summary as { unmatched_listings?: { externalId: string; name: string }[] } | null)?.unmatched_listings) ?? [];
   const isPms = PMS.has(connection.system);
+  const { data: unlinked } = unmatched.length
+    ? await supabase.from("properties").select("id, name").is("pms_property_id", null).is("archived_at", null).order("name")
+    : { data: null };
   const { data: bookings } = connection.system === "ownerrez" && connection.mode === "stub"
     ? await supabase.from("reservations").select("external_id, check_out, status").eq("system", "ownerrez").gte("check_out", new Date().toISOString().slice(0, 10)).order("check_out").limit(15)
     : { data: null };
@@ -64,6 +67,18 @@ export async function ConnectionHealth({ connection }: {
                 <Link className="link" href={`/properties/new?pms=${connection.system}&ext=${encodeURIComponent(l.externalId)}&name=${encodeURIComponent(l.name)}`}>
                   Create property
                 </Link>
+                {unlinked?.length ? (
+                  <form action={linkListing} className="mt-1 flex flex-wrap items-center gap-2" data-testid="link-listing">
+                    <input type="hidden" name="connection_id" value={connection.id} />
+                    <input type="hidden" name="external_id" value={l.externalId} />
+                    <span className="text-muted">or link to</span>
+                    <Select name="property_id" aria-label={`Property for ${l.name}`} required defaultValue="">
+                      <option value="" disabled>Pick a property…</option>
+                      {unlinked.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+                    </Select>
+                    <Button type="submit" variant="secondary">Link</Button>
+                  </form>
+                ) : null}
               </li>
             ))}
           </ul>

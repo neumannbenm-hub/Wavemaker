@@ -50,6 +50,17 @@ test("the owner must pass MFA, then manages integrations and runs a worker job",
   await expect(page.getByText("sample-not-a-real-key")).toHaveCount(0);
   await expect(page.getByTestId("integration-turno").getByPlaceholder(/replace/)).toBeVisible();
 
+  // Mews takes two tokens and live-or-demo; both are saved together, encrypted, and never shown again.
+  const mews = page.getByTestId("mews-credential-form");
+  await mews.getByLabel("Mews client token").fill("sample-client-token");
+  await mews.getByLabel("Mews access token").fill("sample-access-token");
+  await mews.getByLabel("Mews environment").selectOption("demo");
+  await mews.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(mews.getByText("Saved and encrypted.")).toBeVisible();
+  await page.reload();
+  await expect(page.getByText("sample-access-token")).toHaveCount(0);
+  await expect(page.getByTestId("mews-credential-form").getByPlaceholder("New access token")).toBeVisible();
+
   await page.goto("/settings/system");
   await page.getByRole("button", { name: "Run test job" }).click();
   await expect(page.getByTestId("job-state")).toHaveText(/completed/, { timeout: 30_000 });

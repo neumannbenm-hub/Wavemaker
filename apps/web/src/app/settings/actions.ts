@@ -44,6 +44,26 @@ export type CredentialState = { status: "idle" | "saved" | "error"; message?: st
 
 export async function saveCredential(_prev: CredentialState, formData: FormData): Promise<CredentialState> {
   await requireOwner();
+  if (formData.get("kind") === "mews_tokens") {
+    // Mews: two tokens + which Mews (live or demo), stored together as one encrypted value.
+    const m = z
+      .object({
+        id: Id,
+        clientToken: z.string().trim().min(8).max(500),
+        accessToken: z.string().trim().min(8).max(500),
+        environment: z.enum(["production", "demo"]),
+      })
+      .safeParse({ id: formData.get("id"), clientToken: formData.get("clientToken"), accessToken: formData.get("accessToken"), environment: formData.get("environment") });
+    if (!m.success) return { status: "error", message: "Enter both Mews tokens and pick live or demo." };
+    const supabase = await createSupabaseServerClient();
+    const { data: conn } = await supabase.from("integration_connections").select("system").eq("id", m.data.id).maybeSingle();
+    if (conn?.system !== "mews") return { status: "error", message: "These fields are for the Mews connection only." };
+    const value = JSON.stringify({ clientToken: m.data.clientToken, accessToken: m.data.accessToken, environment: m.data.environment });
+    const { error } = await supabase.rpc("save_integration_credential", { p_connection_id: m.data.id, p_kind: "api_key", p_secret: value });
+    if (error) return { status: "error", message: "The credential could not be saved." };
+    revalidatePath("/settings/integrations");
+    return { status: "saved" };
+  }
   const parsed = z
     .object({
       id: Id,
@@ -100,6 +120,23 @@ export async function syncNow(formData: FormData) {
   const id = Id.parse(formData.get("id"));
   if (!isQueueConfigured()) throw new Error("The job queue isn't connected (DATABASE_URL).");
   await (await getQueue()).send(QUEUES.syncReservations, { connectionId: id }, { singletonKey: id });
+  revalidatePath("/settings/integrations");
+}
+
+/** Links a booking-system listing (e.g. The Warren's Mews hotel) to a property that already exists, then syncs. */
+export async function linkListing(formData: FormData) {
+  await requireOwner();
+  const input = z
+    .object({ connection_id: Id, property_id: Id, external_id: z.string().trim().min(1).max(100) })
+    .parse({ connection_id: formData.get("connection_id"), property_id: formData.get("property_id"), external_id: formData.get("external_id") });
+  const supabase = await createSupabaseServerClient();
+  const { data: conn } = await supabase.from("integration_connections").select("system").eq("id", input.connection_id).single();
+  if (!conn || !["ownerrez", "cloudbeds", "mews"].includes(conn.system)) throw new Error("Not a booking-system connection.");
+  const { data, error } = await supabase.from("properties")
+    .update({ pms_system: conn.system as "ownerrez" | "cloudbeds" | "mews", pms_property_id: input.external_id })
+    .eq("id", input.property_id).is("pms_property_id", null).is("archived_at", null).select("id");
+  if (error || !data?.length) throw new Error("That property couldn't be linked (it may already be linked to something else).");
+  if (isQueueConfigured()) await (await getQueue()).send(QUEUES.syncReservations, { connectionId: input.connection_id }, { singletonKey: input.connection_id });
   revalidatePath("/settings/integrations");
 }
 

@@ -9,7 +9,11 @@ export interface PmsListing {
   name: string;
   active: boolean;
   /** Hotel rooms (Cloudbeds/Mews). Empty for rentals. */
-  rooms?: { externalId: string; name: string; roomType?: string }[];
+  rooms?: {
+    externalId: string; name: string; roomType?: string; floor?: string;
+    /** "room" for guest rooms the app should clean; "other" for parking, meeting rooms and the like. Unknown when not set. */
+    kind?: "room" | "other";
+  }[];
 }
 
 export interface PmsReservation {

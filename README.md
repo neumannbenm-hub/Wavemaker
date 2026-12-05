@@ -393,6 +393,14 @@ When it's approved: add `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN` and
 on **sms.live** in Settings → Feature switches. Staff still have to opt in
 themselves on their **Me** page.
 
+### Connecting a hotel to Mews
+
+Step by step, with what to ask Mews and the hotel for: [docs/connecting-mews.md](docs/connecting-mews.md).
+In short: get a **client token** from Mews and an **access token** from the hotel's Mews admin,
+enter both in **Settings → Integrations → Mews** (mode API), press **Sync now**, then link the
+Mews hotel to the property. Rooms link themselves by room number. Nothing is written to Mews
+unless you turn writes on, and then each write needs an approval on the room board.
+
 ### Connecting Notion for the one-time import
 
 1. In Notion: **Settings → Connections → Develop or manage integrations → New
