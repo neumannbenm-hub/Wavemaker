@@ -362,6 +362,11 @@ Screen" gives them an icon and lets it open full screen.
 7. Turn the project clock on for any type of work under **Settings → Categories** (Maintenance is on to
    start), and the day clock on or off per person on their **People** page. A work order can be marked
    not billable (company time). No location is recorded.
+8. **Payroll** pays people on the day clock for their clocked hours (driving between jobs included) at
+   their hourly pay rate, or, if they have none, the hourly rate for the type of work they do most (sample:
+   Maintenance $32/hour). Their jobs are counted but not paid twice. A forgotten clock-out, or a day-clock
+   person with no hourly rate, shows under **Needs a look** before you approve. The hours-by-day CSV gives
+   them one row per day.
 
 ---
 

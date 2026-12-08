@@ -3,6 +3,7 @@ import { readFile } from "node:fs/promises";
 import { runQueue, signInOwner, sql, waitForSql } from "./helpers";
 
 const HOTEL_B = "d0000000-0000-4000-8000-000000000005";
+const TECH = "b0000000-0000-4000-8000-000000000005"; // on the day clock in the sample data
 
 test("a coverage gap becomes a decision on the schedule; answering it flags a hiring need", async ({ page }) => {
   // Hotel B has bookings but nobody on staff, so it is short-staffed.
@@ -40,6 +41,12 @@ test("labor cost per property reconciles with completed jobs × rates, and payro
   await expect(page.getByTestId("cost-Sample Lakeview Cottage")).toContainText("$110.00");
   await expect(page.getByTestId("cost-Sample Dune House")).toContainText("$109.00");
 
+  // The maintenance tech is on the day clock: paid for one 8-hour clocked day yesterday (driving
+  // between jobs included) at the $32/h maintenance rate, not for their 2-hour job.
+  await sql(`update public.shifts set archived_at = now() where person_id = $1 and archived_at is null`, [TECH]);
+  await sql(`insert into public.shifts (person_id, started_at, ended_at, source, is_sample)
+    values ($1, (current_date - 1) + time '12:00', (current_date - 1) + time '20:00', 'manager', true)`, [TECH]);
+
   // Payroll for the current period: one exception (a job without check-in times) is a decision on the period.
   await page.goto("/workforce/payroll");
   const form = page.getByTestId("period-form");
@@ -50,6 +57,7 @@ test("labor cost per property reconciles with completed jobs × rates, and payro
   await page.getByTestId("pay-periods").getByRole("link").first().click();
 
   await expect(page.getByTestId("payroll-exceptions")).toContainText("no check-in/out times");
+  await expect(page.getByTestId("payroll-lines").getByRole("row").filter({ hasText: "Test Maintenance Tech 1" }).getByTestId("pay-basis")).toHaveText("Clocked hours");
   // (Other tests may finish more jobs in this period, so check the sample people's lines below, not the grand total.)
   const card = page.getByTestId("decision-card").first();
   await card.getByRole("button", { name: "Approve as is" }).click();
@@ -62,12 +70,13 @@ test("labor cost per property reconciles with completed jobs × rates, and payro
   const csv = await readFile(await (await download).path(), "utf8");
   expect(csv.split("\r\n")[0]).toBe("Period start,Period end,Person,Email,Employment type,Jobs,Hours,Pay (USD)");
   expect(csv).toContain("Test Cleaner 1,cleaner1@sample.test,contractor,1,3.25,110.00");
-  expect(csv).toContain("Test Maintenance Tech 1,maintenance1@sample.test,employee,1,2,64.00");
+  expect(csv).toContain("Test Maintenance Tech 1,maintenance1@sample.test,employee,1,8,256.00");
 
-  // Hours by person and day, for a payroll provider's hours import (the same approved jobs).
+  // Hours by person and day, for a payroll provider's hours import (the same approved jobs and clocked days).
   const hours = page.waitForEvent("download");
   await page.getByTestId("export-hours").click();
   const byDay = await readFile(await (await hours).path(), "utf8");
   expect(byDay.split("\r\n")[0]).toBe("Date,Person,Email,Employment type,Property,Hours,Jobs,Jobs with estimated time");
-  expect(byDay).toMatch(/,Test Maintenance Tech 1,maintenance1@sample\.test,employee,Sample Dune House,2,1,0/);
+  expect(byDay).toMatch(/,Test Maintenance Tech 1,maintenance1@sample\.test,employee,Day clock \(all properties\),8,1,0/);
+  expect(byDay).not.toContain("Test Maintenance Tech 1,maintenance1@sample.test,employee,Sample Dune House");
 });

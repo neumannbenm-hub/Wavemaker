@@ -1,6 +1,6 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { buildPayroll, laborCostByPropertyMonth, localDate, type PayRate, type WorkedJob } from "@bg/core";
+import { buildPayroll, laborCostByPropertyMonth, localDate, type PayRate, type PayShift, type WorkedJob } from "@bg/core";
 import type { Database } from "@bg/db";
 
 type Db = SupabaseClient<Database>;
@@ -56,6 +56,46 @@ export async function workedMinutesByJob(supabase: Db, jobIds: string[]): Promis
   return out;
 }
 
+const DAY = 86_400_000;
+const one = <T,>(v: T | T[] | null | undefined): T | null => (Array.isArray(v) ? (v[0] ?? null) : (v ?? null));
+
+/**
+ * The day clock for payroll: who is on it, their shifts whose start (company time) falls in
+ * [from, to], and the kinds of work each did, most first (minutes on project clocks, then jobs),
+ * used to pick an hourly rate when they have no personal one.
+ */
+export async function loadPayrollClock(supabase: Db, from: string, to: string, jobs: WorkedJob[]) {
+  const { data: people } = await supabase.from("people").select("id").eq("uses_time_clock", true).is("archived_at", null);
+  const ids = (people ?? []).map((p) => p.id);
+  if (ids.length === 0) return { people: new Set<string>(), shifts: [] as PayShift[], categories: new Map<string, string[]>() };
+  const lo = new Date(Date.parse(`${from}T00:00:00Z`) - DAY).toISOString();
+  const hi = new Date(Date.parse(`${to}T00:00:00Z`) + 2 * DAY).toISOString();
+  const [{ data: shiftRows }, { data: entryRows }] = await Promise.all([
+    supabase.from("shifts").select("id, person_id, started_at, ended_at").in("person_id", ids).is("archived_at", null)
+      .gte("started_at", lo).lt("started_at", hi).order("started_at").limit(5000),
+    supabase.from("time_entries").select("person_id, started_at, ended_at, jobs(category_id), items(category_id)").in("person_id", ids).is("archived_at", null)
+      .not("ended_at", "is", null).gte("started_at", lo).lt("started_at", hi).limit(10000),
+  ]);
+  const shifts: PayShift[] = (shiftRows ?? [])
+    .map((s) => ({ id: s.id, personId: s.person_id, startedAt: new Date(s.started_at), endedAt: s.ended_at ? new Date(s.ended_at) : null, day: localDate(new Date(s.started_at), TZ) }))
+    .filter((s) => s.day >= from && s.day <= to);
+  const weight = new Map<string, Map<string, number>>();
+  const add = (person: string, cat: string | null | undefined, w: number) => {
+    if (!cat) return;
+    const m = weight.get(person) ?? new Map<string, number>();
+    m.set(cat, (m.get(cat) ?? 0) + w);
+    weight.set(person, m);
+  };
+  for (const e of entryRows ?? []) {
+    add(e.person_id, one(e.jobs)?.category_id ?? one(e.items)?.category_id, (Date.parse(e.ended_at!) - Date.parse(e.started_at)) / 60_000);
+  }
+  // Jobs count after project-clock time (a tiny weight keeps them behind it).
+  for (const j of jobs) if (j.personId) add(j.personId, j.categoryId, j.estimatedMinutes / 1e6);
+  const categories = new Map<string, string[]>();
+  for (const [person, m] of weight) categories.set(person, [...m.entries()].sort((a, b) => b[1] - a[1]).map(([c]) => c));
+  return { people: new Set(ids), shifts, categories };
+}
+
 /** Payroll for a pay period: per-person lines and the exceptions to look at first. */
 export async function computePayroll(supabase: Db, period: { starts_on: string; ends_on: string }) {
   const [jobs, rates, factor] = await Promise.all([
@@ -63,8 +103,9 @@ export async function computePayroll(supabase: Db, period: { starts_on: string; 
     loadRates(supabase),
     getSettingValue(supabase, "workforce.long_job_factor", 1.5),
   ]);
-  const result = buildPayroll(jobs, rates, { longJobFactor: Number(factor) });
-  return { ...result, jobs };
+  const clock = await loadPayrollClock(supabase, period.starts_on, period.ends_on, jobs);
+  const result = buildPayroll(jobs, rates, { longJobFactor: Number(factor) }, clock);
+  return { ...result, jobs, shifts: clock.shifts };
 }
 
 /** Labor cost per property for a month (YYYY-MM), with forecast vs actual hours. */
@@ -100,7 +141,7 @@ export async function approvePeriodNow(supabase: Db, periodId: string) {
   const { lines } = await computePayroll(supabase, period);
   const { error } = await supabase.rpc("approve_pay_period", {
     p_period: periodId,
-    p_lines: lines.map((l) => ({ person_id: l.personId, jobs: l.jobs, minutes: l.minutes, amount: l.amount, job_ids: l.jobIds })),
+    p_lines: lines.map((l) => ({ person_id: l.personId, jobs: l.jobs, minutes: l.minutes, amount: l.amount, job_ids: l.jobIds, pay_basis: l.basis, shift_ids: l.shiftIds })),
   });
   if (error) throw new Error(error.message);
   return { approved: true, people: lines.length };

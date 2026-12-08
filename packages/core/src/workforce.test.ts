@@ -142,6 +142,37 @@ describe("payroll and labor cost", () => {
     ]);
   });
 
+  it("pays day-clock people for clocked hours (time between jobs included), not per job", () => {
+    const rates: PayRate[] = [
+      ...RATES,
+      { id: "cat-maint", personId: null, propertyId: null, jobKind: null, categoryId: "maint", basis: "hourly", amount: 30, effectiveFrom: null, effectiveTo: null },
+    ];
+    const shifts = [
+      { id: "S1", personId: "B", day: "2026-12-01", startedAt: t("2026-12-01T13:00:00Z"), endedAt: t("2026-12-01T21:00:00Z") }, // 8 h
+      { id: "S2", personId: "B", day: "2026-12-02", startedAt: t("2026-12-02T13:00:00Z"), endedAt: t("2026-12-02T17:30:00Z") }, // 4.5 h
+      { id: "S3", personId: "B", day: "2026-12-03", startedAt: t("2026-12-03T13:00:00Z"), endedAt: null }, // forgot to clock out
+      { id: "S4", personId: "A", day: "2026-12-01", startedAt: t("2026-12-01T13:00:00Z"), endedAt: t("2026-12-01T14:00:00Z") }, // A is not on the day clock
+    ];
+    const { lines, exceptions } = buildPayroll(JOBS, rates, { longJobFactor: 1.5 }, { people: new Set(["B"]), shifts, categories: new Map([["B", ["no-rate-cat", "maint"]]]) });
+    const b = lines.find((l) => l.personId === "B")!;
+    expect(b).toMatchObject({ basis: "day_clock", jobs: 3, minutes: 750, amount: 375, shiftIds: ["S1", "S2"] });
+    expect(b.jobIds.sort()).toEqual(["J2", "J5", "J6"]); // listed, not paid again (the $55 flat fee included)
+    expect(lines.find((l) => l.personId === "A")).toMatchObject({ basis: "jobs", amount: 145, shiftIds: [] });
+    // B's job problems no longer matter for pay; the open shift does.
+    expect(exceptions.map((e) => `${e.jobId ?? e.shiftId}:${e.kind}`).sort()).toEqual(["J3:long_job", "J4:no_person", "S3:open_shift"]);
+  });
+
+  it("flags day-clock people with no hourly rate or no clocked hours", () => {
+    const one = buildPayroll(JOBS, RATES, { longJobFactor: 1.5 }, {
+      people: new Set(["B"]),
+      shifts: [{ id: "S1", personId: "B", day: "2026-12-01", startedAt: t("2026-12-01T13:00:00Z"), endedAt: t("2026-12-01T15:00:00Z") }],
+    });
+    expect(one.lines.find((l) => l.personId === "B")).toMatchObject({ minutes: 120, amount: 0 });
+    expect(one.exceptions.filter((e) => e.personId === "B").map((e) => e.kind)).toEqual(["no_hourly_rate"]);
+    const none = buildPayroll(JOBS, RATES, { longJobFactor: 1.5 }, { people: new Set(["B"]), shifts: [] });
+    expect(none.exceptions.filter((e) => e.personId === "B").map((e) => e.kind)).toEqual(["no_clocked_hours"]);
+  });
+
   it("reconciles labor cost per property per month with completed jobs × rates", () => {
     const rows = laborCostByPropertyMonth(JOBS, RATES);
     const p1 = rows.find((r) => r.propertyId === "P1" && r.month === "2026-12")!;

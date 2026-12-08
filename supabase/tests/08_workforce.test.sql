@@ -2,7 +2,7 @@
 -- coverage gaps and hiring suggestions are scoped to the areas you manage.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(16);
+select plan(18);
 
 create function pg_temp.login(p_email text, p_aal text default 'aal1') returns void language plpgsql as $$
 declare uid uuid;
@@ -45,8 +45,13 @@ select throws_ok($$insert into public.hiring_needs (property_group_id, skill, so
 select pg_temp.login('owner@sample.test', 'aal2');
 select is((select count(*)::int from public.pay_rates), 5, 'the Owner sees every pay rate');
 select lives_ok($$select public.approve_pay_period('f0000000-0000-4000-8000-000000000001',
-  '[{"person_id": "b0000000-0000-4000-8000-000000000004", "jobs": 2, "minutes": 300, "amount": 205, "job_ids": []}]')$$, 'the Owner approves payroll');
+  '[{"person_id": "b0000000-0000-4000-8000-000000000004", "jobs": 2, "minutes": 300, "amount": 205, "job_ids": []},
+    {"person_id": "b0000000-0000-4000-8000-000000000005", "jobs": 1, "minutes": 480, "amount": 256, "job_ids": [],
+     "pay_basis": "day_clock", "shift_ids": ["f1000000-0000-4000-8000-000000000001"]}]')$$, 'the Owner approves payroll');
 select is((select amount from public.payroll_lines where person_id = 'b0000000-0000-4000-8000-000000000004'), 205.00::numeric, 'the approved line is stored');
+select is((select pay_basis from public.payroll_lines where person_id = 'b0000000-0000-4000-8000-000000000004'), 'jobs', 'lines are paid per job unless told otherwise');
+select is((select array[pay_basis, shift_ids[1]::text] from public.payroll_lines where person_id = 'b0000000-0000-4000-8000-000000000005'),
+  array['day_clock', 'f1000000-0000-4000-8000-000000000001'], 'a day-clock line stores its basis and the shifts it froze');
 select throws_ok($$select public.approve_pay_period('f0000000-0000-4000-8000-000000000001', '[]')$$, 'P0001', null, 'an approved period cannot be approved again');
 update public.pay_periods set ends_on = '2026-12-31' where id = 'f0000000-0000-4000-8000-000000000001';
 select is((select ends_on from public.pay_periods where id = 'f0000000-0000-4000-8000-000000000001'), '2026-12-13'::date, 'an approved period cannot be edited');

@@ -3155,8 +3155,10 @@ export type Database = {
           job_ids: string[];
           jobs: number;
           minutes: number;
+          pay_basis: string;
           pay_period_id: string;
           person_id: string;
+          shift_ids: string[];
           updated_at: string;
         };
         ComputedFields: never;
@@ -3171,8 +3173,10 @@ export type Database = {
           job_ids?: string[];
           jobs: number;
           minutes: number;
+          pay_basis?: string;
           pay_period_id: string;
           person_id: string;
+          shift_ids?: string[];
           updated_at?: string;
         };
         Update: {
@@ -3186,8 +3190,10 @@ export type Database = {
           job_ids?: string[];
           jobs?: number;
           minutes?: number;
+          pay_basis?: string;
           pay_period_id?: string;
           person_id?: string;
+          shift_ids?: string[];
           updated_at?: string;
         };
         Relationships: [
