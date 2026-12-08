@@ -240,3 +240,8 @@ insert into public.supply_items (property_id, name, unit, category, par_level, r
   ('d0000000-0000-4000-8000-000000000005', 'PTAC filter', 'filters', 'parts', 20, 5, 12, 8.50, 'Maintenance room', true),
   ('d0000000-0000-4000-8000-000000000005', 'LED bulb (A19)', 'bulbs', 'parts', 40, 10, 30, 2.25, 'Maintenance room', true),
   ('d0000000-0000-4000-8000-000000000005', 'Toilet flapper', 'flappers', 'parts', 10, 3, 6, 6.00, 'Maintenance room', true);
+
+-- Time clocks: FAKE charge rate for maintenance, and the sample maintenance tech uses the day clock.
+insert into public.bill_rates (category_id, property_id, hourly_rate, is_sample) values
+  ((select id from public.work_categories where slug = 'maintenance'), null, 65.00, true);
+update public.people set uses_time_clock = true where id = 'b0000000-0000-4000-8000-000000000005';

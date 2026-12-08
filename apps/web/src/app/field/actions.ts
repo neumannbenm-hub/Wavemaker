@@ -74,3 +74,53 @@ export async function reportProblem(_prev: FormState, formData: FormData): Promi
   revalidatePath(`/field/jobs/${p.data.job_id}`);
   return { status: "ok", message: urgent ? "Reported. Your manager has been alerted." : "Reported. Thanks!" };
 }
+
+// ---------------------------------------------------------------------------
+// Time clocks: the day clock and the project clock (the database checks who and what).
+// ---------------------------------------------------------------------------
+/** Errors whose message is written for the person (from the database checks). */
+const CLOCK_ERRORS = new Set(["P0001", "42501", "22023"]);
+
+function refreshClockPages(jobId?: string | null, itemId?: string | null) {
+  revalidatePath("/");
+  revalidatePath("/field");
+  revalidatePath("/maintenance");
+  if (jobId) revalidatePath(`/field/jobs/${jobId}`);
+  if (itemId) revalidatePath(`/maintenance/${itemId}`);
+}
+
+export async function clockIn(): Promise<FormState> {
+  await requireAccess();
+  const supabase = await createSupabaseServerClient();
+  const { error } = await supabase.rpc("clock_in", {});
+  if (error) return { status: "error", message: "Couldn't clock in. Try again." };
+  refreshClockPages();
+  return { status: "ok" };
+}
+
+export async function clockOut(): Promise<FormState> {
+  await requireAccess();
+  const supabase = await createSupabaseServerClient();
+  const { error } = await supabase.rpc("clock_out", {});
+  if (error) return { status: "error", message: CLOCK_ERRORS.has(error.code) ? error.message : "Couldn't clock out. Try again." };
+  refreshClockPages();
+  return { status: "ok" };
+}
+
+const Target = z.object({ job_id: z.uuid().optional(), item_id: z.uuid().optional() })
+  .refine((v) => Boolean(v.job_id) !== Boolean(v.item_id), "Pick one job or work order.");
+
+export async function projectClock(_prev: FormState, formData: FormData): Promise<FormState> {
+  await requireAccess();
+  const p = Target.safeParse({ job_id: formData.get("job_id") || undefined, item_id: formData.get("item_id") || undefined });
+  const action = formData.get("op");
+  if (!p.success || (action !== "start" && action !== "pause")) return { status: "error", message: "Unknown job." };
+  const supabase = await createSupabaseServerClient();
+  const args = { p_job: p.data.job_id ?? undefined, p_item: p.data.item_id ?? undefined };
+  const { error } = action === "start"
+    ? await supabase.rpc("project_clock_start", args)
+    : await supabase.rpc("project_clock_pause", args);
+  if (error) return { status: "error", message: CLOCK_ERRORS.has(error.code) ? error.message : "Couldn't update the timer. Try again." };
+  refreshClockPages(p.data.job_id, p.data.item_id);
+  return { status: "ok" };
+}

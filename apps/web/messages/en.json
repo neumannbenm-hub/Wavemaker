@@ -171,6 +171,22 @@
     "open": "Open",
     "jobFinished": "Job finished. Nice work!",
     "noJobs": "No jobs today or tomorrow",
-    "noJobsHint": "Enjoy the break. New jobs show up here as soon as they are assigned."
+    "noJobsHint": "Enjoy the break. New jobs show up here as soon as they are assigned.",
+    "clockTitle": "Day clock",
+    "clockedOut": "You're not clocked in.",
+    "clockedInSince": "Clocked in since {time}",
+    "clockedFor": "{duration} so far",
+    "clockIn": "Clock in",
+    "clockOut": "Clock out",
+    "clockOutHint": "Clocking out also stops any project timer that's running.",
+    "projectClock": "Project clock",
+    "projectRunning": "Timer running since {time}",
+    "projectStopped": "Timer stopped",
+    "projectTotal": "Time on this so far: {duration}",
+    "projectStart": "Start timer",
+    "projectResume": "Resume timer",
+    "projectPause": "Pause timer",
+    "projectHint": "Time here is charged to this property. Not clocked in? Starting the timer clocks you in.",
+    "projectOtherRunning": "Starting this pauses your other timer."
   }
 }

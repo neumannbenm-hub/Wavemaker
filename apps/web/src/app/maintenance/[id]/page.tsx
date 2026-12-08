@@ -8,6 +8,7 @@ import { signedUrls } from "@/lib/server/uploads";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { fmtDate, money, one, WO_STATUS } from "@/lib/maintenance-ui";
 import { PRIORITY_TONE, TICKET_STATUS_TONE } from "@/lib/ticket-ui";
+import { ProjectClockCard } from "@/components/time-clock";
 import { addWorkOrderPart, addWorkOrderPhoto, markVendorRequested, removeWorkOrderPart, updateWorkOrder } from "../actions";
 
 const when = (s: string) => new Date(s).toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short" });
@@ -72,6 +73,7 @@ export default async function WorkOrderPage({ params, searchParams }: { params: 
         {created ? <div className="mt-3"><Notice>Work order created.</Notice></div> : null}
       </PageHeader>
 
+      {open && w.owner_person_id === access.person_id ? <ProjectClockCard personId={access.person_id} itemId={w.id} categoryId={w.category_id} /> : null}
       <div className="grid gap-5 lg:grid-cols-5">
         <div className="space-y-5 lg:col-span-3">
           <Card title="Details">
@@ -203,6 +205,7 @@ export default async function WorkOrderPage({ params, searchParams }: { params: 
                   <Field label="Vendor"><Select name="vendor_id" defaultValue={w.vendor_id ?? ""} className="w-full"><option value="">None</option>{(vendors ?? []).map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}</Select></Field>
                   <Field label="Due"><Input name="due" type="date" defaultValue={w.due_at ? w.due_at.slice(0, 10) : ""} /></Field>
                   {unit ? <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="blocks_room" defaultChecked={w.blocks_room} /> Takes the room out of order</label> : null}
+                  <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="billable" defaultChecked={w.billable} /> Charge the time to the property (off = company time)</label>
                 </>
               ) : null}
               <div className="grid grid-cols-2 gap-3">

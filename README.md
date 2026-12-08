@@ -343,6 +343,26 @@ Screen" gives them an icon and lets it open full screen.
    assigned to whoever you choose. **Maintenance** still makes work orders, as before.
 7. Edit the deep-clean checklists like any other under the hotel's **Checklists** page.
 
+### Demo script (time clocks: day clock and project clock)
+
+1. Sign in as the sample maintenance tech (`maintenance1@sample.test`). **My day** (and Maintenance)
+   shows the **Day clock**. Press **Clock in**.
+2. Open one of their work orders (or a maintenance job) and press **Start timer** on the **Project clock**.
+   Starting another job's timer pauses the first: one timer at a time. Forgot to clock in? Starting a
+   timer clocks you in.
+3. Press **Clock out** at the end of the day. It also stops any timer still running.
+4. Sign in as the sample owner and open **Workforce → Time clock**. Each person's day shows time
+   clocked (paid), time on projects (charged to each property) and **between jobs** (driving, pickups:
+   company time), with the charge per job. **Fix this time** corrects a forgotten clock-out, with a reason
+   (kept in the audit log).
+5. **Download CSV** gives one spreadsheet for the dates shown: every day clock, every block of project
+   time with its charge rate and charge, the time between jobs, and parts used on work orders.
+6. Charge rates are set per type of work (sample: Maintenance $65/hour), optionally different for one
+   property. **Rounding** rounds each block up (for example to 15 minutes) for charges only.
+7. Turn the project clock on for any type of work under **Settings → Categories** (Maintenance is on to
+   start), and the day clock on or off per person on their **People** page. A work order can be marked
+   not billable (company time). No location is recorded.
+
 ---
 
 ## Go-live checklist

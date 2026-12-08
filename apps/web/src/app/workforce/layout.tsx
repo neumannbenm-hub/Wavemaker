@@ -11,6 +11,7 @@ export default async function WorkforceLayout({ children }: { children: React.Re
       { href: "/workforce/payroll", label: "Payroll" },
       { href: "/workforce/pay-rates", label: "Pay rates" },
     ] : []),
+    { href: "/workforce/timeclock", label: "Time clock" },
     { href: "/workforce/standards", label: "Standards" },
     { href: "/workforce/hiring", label: "Hiring needs" },
   ];

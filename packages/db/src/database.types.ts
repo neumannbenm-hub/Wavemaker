@@ -342,6 +342,58 @@ export type Database = {
           },
         ];
       };
+      bill_rates: {
+        Row: {
+          archived_at: string | null;
+          archived_by: string | null;
+          category_id: string;
+          created_at: string;
+          hourly_rate: number;
+          id: string;
+          is_sample: boolean;
+          property_id: string | null;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          archived_at?: string | null;
+          archived_by?: string | null;
+          category_id: string;
+          created_at?: string;
+          hourly_rate: number;
+          id?: string;
+          is_sample?: boolean;
+          property_id?: string | null;
+          updated_at?: string;
+        };
+        Update: {
+          archived_at?: string | null;
+          archived_by?: string | null;
+          category_id?: string;
+          created_at?: string;
+          hourly_rate?: number;
+          id?: string;
+          is_sample?: boolean;
+          property_id?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "bill_rates_category_id_fkey";
+            columns: ["category_id"];
+            isOneToOne: false;
+            referencedRelation: "work_categories";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "bill_rates_property_id_fkey";
+            columns: ["property_id"];
+            isOneToOne: false;
+            referencedRelation: "properties";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       checklist_run_items: {
         Row: {
           checked: boolean;
@@ -2128,6 +2180,7 @@ export type Database = {
           archived_at: string | null;
           archived_by: string | null;
           asset_id: string | null;
+          billable: boolean;
           blocks_room: boolean;
           body: string;
           category_id: string | null;
@@ -2164,6 +2217,7 @@ export type Database = {
           archived_at?: string | null;
           archived_by?: string | null;
           asset_id?: string | null;
+          billable?: boolean;
           blocks_room?: boolean;
           body?: string;
           category_id?: string | null;
@@ -2199,6 +2253,7 @@ export type Database = {
           archived_at?: string | null;
           archived_by?: string | null;
           asset_id?: string | null;
+          billable?: boolean;
           blocks_room?: boolean;
           body?: string;
           category_id?: string | null;
@@ -2308,6 +2363,7 @@ export type Database = {
           archived_at: string | null;
           archived_by: string | null;
           assignee_person_id: string | null;
+          billable: boolean;
           category_id: string | null;
           checked_in_at: string | null;
           checked_out_at: string | null;
@@ -2344,6 +2400,7 @@ export type Database = {
           archived_at?: string | null;
           archived_by?: string | null;
           assignee_person_id?: string | null;
+          billable?: boolean;
           category_id?: string | null;
           checked_in_at?: string | null;
           checked_out_at?: string | null;
@@ -2379,6 +2436,7 @@ export type Database = {
           archived_at?: string | null;
           archived_by?: string | null;
           assignee_person_id?: string | null;
+          billable?: boolean;
           category_id?: string | null;
           checked_in_at?: string | null;
           checked_out_at?: string | null;
@@ -3168,6 +3226,7 @@ export type Database = {
           skills: string[];
           updated_at: string;
           user_id: string | null;
+          uses_time_clock: boolean;
         };
         ComputedFields: never;
         Insert: {
@@ -3188,6 +3247,7 @@ export type Database = {
           skills?: string[];
           updated_at?: string;
           user_id?: string | null;
+          uses_time_clock?: boolean;
         };
         Update: {
           active?: boolean;
@@ -3207,6 +3267,7 @@ export type Database = {
           skills?: string[];
           updated_at?: string;
           user_id?: string | null;
+          uses_time_clock?: boolean;
         };
         Relationships: [];
       };
@@ -3902,6 +3963,57 @@ export type Database = {
         };
         Relationships: [];
       };
+      shifts: {
+        Row: {
+          archived_at: string | null;
+          archived_by: string | null;
+          created_at: string;
+          ended_at: string | null;
+          id: string;
+          is_sample: boolean;
+          note: string;
+          person_id: string;
+          source: string;
+          started_at: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          archived_at?: string | null;
+          archived_by?: string | null;
+          created_at?: string;
+          ended_at?: string | null;
+          id?: string;
+          is_sample?: boolean;
+          note?: string;
+          person_id: string;
+          source?: string;
+          started_at: string;
+          updated_at?: string;
+        };
+        Update: {
+          archived_at?: string | null;
+          archived_by?: string | null;
+          created_at?: string;
+          ended_at?: string | null;
+          id?: string;
+          is_sample?: boolean;
+          note?: string;
+          person_id?: string;
+          source?: string;
+          started_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "shifts_person_id_fkey";
+            columns: ["person_id"];
+            isOneToOne: false;
+            referencedRelation: "people";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       short_links: {
         Row: {
           code: string;
@@ -4396,7 +4508,9 @@ export type Database = {
           ended_at: string | null;
           id: string;
           is_sample: boolean;
-          job_id: string;
+          item_id: string | null;
+          job_id: string | null;
+          note: string;
           person_id: string;
           property_id: string;
           source: string;
@@ -4411,7 +4525,9 @@ export type Database = {
           ended_at?: string | null;
           id?: string;
           is_sample?: boolean;
-          job_id: string;
+          item_id?: string | null;
+          job_id?: string | null;
+          note?: string;
           person_id: string;
           property_id: string;
           source?: string;
@@ -4425,7 +4541,9 @@ export type Database = {
           ended_at?: string | null;
           id?: string;
           is_sample?: boolean;
-          job_id?: string;
+          item_id?: string | null;
+          job_id?: string | null;
+          note?: string;
           person_id?: string;
           property_id?: string;
           source?: string;
@@ -4433,6 +4551,13 @@ export type Database = {
           updated_at?: string;
         };
         Relationships: [
+          {
+            foreignKeyName: "time_entries_item_id_fkey";
+            columns: ["item_id"];
+            isOneToOne: false;
+            referencedRelation: "items";
+            referencedColumns: ["id"];
+          },
           {
             foreignKeyName: "time_entries_job_id_fkey";
             columns: ["job_id"];
@@ -4784,6 +4909,7 @@ export type Database = {
           id: string;
           is_sample: boolean;
           name: string;
+          project_clock: boolean;
           skill: string | null;
           slug: string;
           sort: number;
@@ -4799,6 +4925,7 @@ export type Database = {
           id?: string;
           is_sample?: boolean;
           name: string;
+          project_clock?: boolean;
           skill?: string | null;
           slug: string;
           sort?: number;
@@ -4813,6 +4940,7 @@ export type Database = {
           id?: string;
           is_sample?: boolean;
           name?: string;
+          project_clock?: boolean;
           skill?: string | null;
           slug?: string;
           sort?: number;
@@ -4979,11 +5107,23 @@ export type Database = {
         Args: { p_decision: string; p_reason: string };
         Returns: undefined;
       };
+      clock_in: { Args: { p_at?: string }; Returns: undefined };
+      clock_out: { Args: { p_at?: string }; Returns: undefined };
       complete_job: { Args: { p_job: string }; Returns: undefined };
       confirm_sms_opt_in: { Args: { p_code: string }; Returns: boolean };
       count_supply: {
         Args: { p_item: string; p_on_hand: number };
         Returns: string;
+      };
+      fix_clock_time: {
+        Args: {
+          p_ended: string;
+          p_id: string;
+          p_kind: string;
+          p_reason: string;
+          p_started: string;
+        };
+        Returns: undefined;
       };
       generate_maintenance_now: {
         Args: { p_property: string };
@@ -5024,6 +5164,14 @@ export type Database = {
           timezone: string;
           title: string;
         }[];
+      };
+      project_clock_pause: {
+        Args: { p_at?: string; p_item?: string; p_job?: string };
+        Returns: undefined;
+      };
+      project_clock_start: {
+        Args: { p_at?: string; p_item?: string; p_job?: string };
+        Returns: undefined;
       };
       property_managers: {
         Args: { p_property: string };

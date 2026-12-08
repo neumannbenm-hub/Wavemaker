@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { getLocale, getTranslations } from "next-intl/server";
 import { localDate, localTime, zonedTimeToUtc } from "@bg/core";
+import { DayClockCard } from "@/components/time-clock";
 import { AppShell } from "@/components/app-shell";
 import { Icon } from "@/components/shell/icons";
 import { ProgressBar } from "@/components/staff-ui";
@@ -63,6 +64,7 @@ export default async function HomePage() {
       <PageHeader eyebrow={today} title={greeting}
         actions={isManager ? <><LinkButton href="/schedule" variant="secondary">{t("home.openSchedule")}</LinkButton><LinkButton href="/jobs/new">{t("home.newJob")}</LinkButton></> : null} />
 
+      {!isManager ? <DayClockCard personId={access.person_id} /> : null}
       {!isManager ? (
         <a href={hotelStaff ? "/field/rooms" : "/field"} data-testid="staff-hero"
           className="mb-6 block rounded-brand bg-[var(--sidebar)] p-5 text-[var(--sidebar-fg)] shadow-[var(--shadow)] transition active:scale-[0.99]">

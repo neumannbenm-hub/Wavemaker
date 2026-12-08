@@ -6,6 +6,7 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { fmtDate, one, WO_STATUS } from "@/lib/maintenance-ui";
 import { PRIORITY_TONE, TICKET_STATUS_TONE } from "@/lib/ticket-ui";
 import { Icon } from "@/components/shell/icons";
+import { DayClockCard } from "@/components/time-clock";
 import { MaintenanceTabs } from "./tabs";
 
 const STRIPE: Record<string, string> = { urgent: "border-l-danger", high: "border-l-warn", normal: "border-l-info", low: "border-l-line" };
@@ -45,6 +46,7 @@ export default async function MaintenancePage({ searchParams }: { searchParams: 
     <AppShell access={access}>
       <PageHeader title="Maintenance" description="Repairs and planned upkeep at every property. Work orders that take a hotel room out keep it out of order until they're done."
         actions={<><MaintenanceTabs active="orders" /><LinkButton href="/maintenance/new">New work order</LinkButton></>} />
+      <DayClockCard personId={access.person_id} />
       {show === "open" ? (
         <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4" data-testid="wo-stats">
           <StatTile label="Open" value={open.length} href={href({ show: "open" })} />

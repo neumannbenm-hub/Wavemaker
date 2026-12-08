@@ -6,7 +6,7 @@ import { Badge, Button, Card, Input, PageHeader } from "@/components/ui";
 import { loadCategories } from "@/lib/server/categories";
 import { requireAccess } from "@/lib/access";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import { decideTimeOff, saveSkills } from "../actions";
+import { decideTimeOff, saveSkills, setUsesTimeClock } from "../actions";
 
 function sinceYesterday() {
   return new Date(Date.now() - 86400_000).toISOString();
@@ -40,6 +40,16 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
               <Input name="skills" defaultValue={(person.skills ?? []).join(", ")} aria-label="Skills" />
               <p className="text-xs text-muted">Skills your work categories use: {[...new Set(categories.map((c) => c.skill).filter(Boolean))].join(", ") || "none yet"}.</p>
             </ActionForm>
+          ) : null}
+        </Card>
+        <Card title="Day clock" description="People who use it clock in at the start of the day and out at the end, on their phone.">
+          <p className="mb-2 text-sm" data-testid="uses-time-clock">{person.uses_time_clock ? <Badge tone="good">Uses the day clock</Badge> : <Badge>Doesn&apos;t use the day clock</Badge>}</p>
+          {access.is_owner ? (
+            <form action={setUsesTimeClock}>
+              <input type="hidden" name="person_id" value={person.id} />
+              <input type="hidden" name="on" value={person.uses_time_clock ? "no" : "yes"} />
+              <Button type="submit" variant="secondary" size="sm">{person.uses_time_clock ? "Turn the day clock off" : "Turn the day clock on"}</Button>
+            </form>
           ) : null}
         </Card>
         <Card title="Upcoming jobs">

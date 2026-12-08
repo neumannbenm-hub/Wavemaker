@@ -24,6 +24,10 @@ export default async function CategoriesPage() {
         <Field label="Usual length (minutes)" hint="Filled in when you create a job in this category."><Input name="default_minutes" type="number" min={5} max={1440} defaultValue={c?.default_minutes ?? ""} /></Field>
         <Field label="Order in lists"><Input name="sort" type="number" min={0} max={1000} defaultValue={c?.sort ?? 100} /></Field>
       </div>
+      <label className="flex items-start gap-2 text-sm">
+        <input type="checkbox" name="project_clock" value="yes" defaultChecked={c?.project_clock ?? false} className="mt-1" />
+        <span><span className="font-semibold">Project clock</span><span className="block text-muted">Staff start and pause a timer on each job or work order of this type, so the time can be charged to the property (rates in Workforce → Time clock).</span></span>
+      </label>
     </>
   );
 
@@ -35,7 +39,7 @@ export default async function CategoriesPage() {
             <li key={c.id} className="px-5 py-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="flex items-center gap-3"><CategoryBadge name={c.name} color={c.color} />
-                  <span className="text-sm text-muted">{c.skill ? `skill: ${c.skill}` : "no skill needed"}{c.default_minutes ? ` · ${c.default_minutes} min` : ""} · {used.get(c.id) ?? 0} {(used.get(c.id) ?? 0) === 1 ? "job" : "jobs"}</span></span>
+                  <span className="text-sm text-muted">{c.skill ? `skill: ${c.skill}` : "no skill needed"}{c.default_minutes ? ` · ${c.default_minutes} min` : ""}{c.project_clock ? " · project clock on" : ""} · {used.get(c.id) ?? 0} {(used.get(c.id) ?? 0) === 1 ? "job" : "jobs"}</span></span>
                 {c.slug !== "cleaning" && c.slug !== "other" ? (
                   <form action={retireCategory}><input type="hidden" name="id" value={c.id} /><Button variant="ghost" size="sm" type="submit">Retire</Button></form>
                 ) : null}

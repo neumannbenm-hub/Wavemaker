@@ -59,6 +59,7 @@ const UpdateWo = z.object({
   priority: z.enum(PRIORITIES),
   owner_person_id: optUuid, vendor_id: optUuid,
   blocks_room: checkbox,
+  billable: checkbox,
   cost: z.union([z.coerce.number().min(0).max(1000000), z.literal("")]).transform((v) => (v === "" ? null : Math.round(v * 100) / 100)),
   labor_minutes: z.union([z.coerce.number().int().min(0).max(100000), z.literal("")]).transform((v) => (v === "" ? null : v)),
   due: optDate, vendor_eta: optDate,
@@ -68,7 +69,7 @@ const UpdateWo = z.object({
 export async function updateWorkOrder(_p: FormState, f: FormData): Promise<FormState> {
   const access = await requireMaintenance();
   const p = UpdateWo.safeParse({ id: g(f, "id"), status: g(f, "status"), priority: g(f, "priority"), owner_person_id: g(f, "owner_person_id"), vendor_id: g(f, "vendor_id"),
-    blocks_room: f.get("blocks_room") ?? undefined, cost: g(f, "cost"), labor_minutes: g(f, "labor_minutes"), due: g(f, "due"), vendor_eta: g(f, "vendor_eta"),
+    blocks_room: f.get("blocks_room") ?? undefined, billable: f.get("billable") ?? undefined, cost: g(f, "cost"), labor_minutes: g(f, "labor_minutes"), due: g(f, "due"), vendor_eta: g(f, "vendor_eta"),
     completion_note: g(f, "completion_note") });
   if (!p.success) return { status: "error", message: "Check the fields (cost and minutes are numbers)." };
   const bad = noCodes({ completion_note: p.data.completion_note });

@@ -12,3 +12,4 @@ export * from "./housekeeping";
 export * from "./quality";
 export * from "./hotel-ops";
 export * from "./hotel-reports";
+export * from "./timeclock";

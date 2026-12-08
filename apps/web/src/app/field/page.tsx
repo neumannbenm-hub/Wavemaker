@@ -4,6 +4,7 @@ import { localDate, localTime } from "@bg/core";
 import { AppShell } from "@/components/app-shell";
 import { CategoryBadge } from "@/components/category-badge";
 import { Icon } from "@/components/shell/icons";
+import { DayClockCard } from "@/components/time-clock";
 import { EmptyState, Notice, PageHeader, StatusBadge } from "@/components/ui";
 import { requireAccess } from "@/lib/access";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -48,6 +49,7 @@ export default async function MyDayPage({ searchParams }: { searchParams: Promis
     <AppShell access={access}>
       <PageHeader title={t("myDayTitle")} description={t("myDayHint")} />
       {done ? <div className="mb-4"><Notice>{t("jobFinished")}</Notice></div> : null}
+      <DayClockCard personId={access.person_id} />
       <div className="space-y-6" data-testid="my-day">
         {[...byDay.entries()].map(([day, list]) => (
           <section key={day}>

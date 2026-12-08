@@ -8,6 +8,7 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { AccessCodeList } from "@/app/properties/[id]/access-codes";
 import { acceptJob, checkIn } from "@/app/jobs/[id]/field-actions";
 import { completeJob, reportProblem } from "../../actions";
+import { ProjectClockCard } from "@/components/time-clock";
 import { Checklist, type ChecklistItemView } from "./checklist";
 
 const FIELD_SECTIONS = ["emergency", "cleaning", "appliances", "utilities", "amenities", "pool", "hot_tub"];
@@ -59,6 +60,7 @@ export default async function FieldJobPage({ params }: { params: Promise<{ id: s
         </div>
       ) : null}
 
+      {mine && ["scheduled", "accepted", "in_progress"].includes(job.status) ? <ProjectClockCard personId={access.person_id} jobId={job.id} categoryId={job.category_id} /> : null}
       <div className="space-y-5">
         {mine && job.status === "in_progress" ? (
           <Card title="Checklist">

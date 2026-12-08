@@ -12,6 +12,7 @@ const Category = z.object({
   skill: z.string().trim().toLowerCase().max(40).regex(/^[a-z0-9_ ]*$/).transform((v) => v || null),
   default_minutes: z.union([z.coerce.number().int().min(5).max(1440), z.literal("")]).transform((v) => (v === "" ? null : v)),
   sort: z.coerce.number().int().min(0).max(1000),
+  project_clock: z.boolean(),
 });
 
 const slugify = (name: string) => name.toLowerCase().replace(/&/g, "and").replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "").slice(0, 40) || "category";
@@ -20,7 +21,7 @@ const slugify = (name: string) => name.toLowerCase().replace(/&/g, "and").replac
 export async function saveCategory(_p: FormState, f: FormData): Promise<FormState> {
   await requireOwner();
   const g = (k: string) => (f.get(k) ?? "") as string;
-  const p = Category.safeParse({ id: g("id"), name: g("name"), color: g("color") || "slate", skill: g("skill"), default_minutes: g("default_minutes"), sort: g("sort") || "100" });
+  const p = Category.safeParse({ id: g("id"), name: g("name"), color: g("color") || "slate", skill: g("skill"), default_minutes: g("default_minutes"), sort: g("sort") || "100", project_clock: f.get("project_clock") === "yes" });
   if (!p.success) return { status: "error", message: "Check the name, the skill (letters and numbers only) and the minutes (5–1440)." };
   const supabase = await createSupabaseServerClient();
   const { id, ...row } = p.data;

@@ -1,7 +1,7 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { assertNoAccessCodes } from "@bg/core";
+import { assertNoAccessCodes, zonedTimeToUtc } from "@bg/core";
 import type { FormState } from "@/components/action-form";
 import { requireManager, requireOwner } from "@/lib/access";
 import { getQueue, isQueueConfigured, QUEUES } from "@/lib/server/queue";
@@ -129,4 +129,69 @@ export async function setHiringStatus(f: FormData) {
     status: status.data, decided_at: new Date().toISOString(), decided_by: access.person_id,
   }).eq("id", id.data);
   revalidatePath("/workforce/hiring");
+}
+
+// ----------------------------------------------------------------- time clocks
+const BillRateInput = z.object({
+  category_id: z.uuid(), property_id: optUuid,
+  hourly_rate: z.coerce.number().min(0).max(10000),
+});
+
+/** A charge rate per category (optionally for one property). Replaces the current one for the same pair. */
+export async function saveBillRate(_p: FormState, f: FormData): Promise<FormState> {
+  const access = await requireOwner();
+  const p = BillRateInput.safeParse({ category_id: fd(f, "category_id"), property_id: fd(f, "property_id"), hourly_rate: fd(f, "hourly_rate") });
+  if (!p.success) return { status: "error", message: "Pick a category and enter an hourly rate." };
+  const supabase = await createSupabaseServerClient();
+  let old = supabase.from("bill_rates").update({ archived_at: new Date().toISOString(), archived_by: access.person_id })
+    .eq("category_id", p.data.category_id).is("archived_at", null);
+  old = p.data.property_id ? old.eq("property_id", p.data.property_id) : old.is("property_id", null);
+  await old;
+  const { error } = await supabase.from("bill_rates").insert({ ...p.data, hourly_rate: Math.round(p.data.hourly_rate * 100) / 100 });
+  if (error) return { status: "error", message: "Could not save the rate." };
+  revalidatePath("/workforce/timeclock");
+  return { status: "ok", message: "Charge rate saved." };
+}
+
+export async function archiveBillRate(f: FormData) {
+  const access = await requireOwner();
+  const id = z.uuid().safeParse(fd(f, "id"));
+  if (!id.success) return;
+  const supabase = await createSupabaseServerClient();
+  await supabase.from("bill_rates").update({ archived_at: new Date().toISOString(), archived_by: access.person_id }).eq("id", id.data);
+  revalidatePath("/workforce/timeclock");
+}
+
+export async function saveRounding(_p: FormState, f: FormData): Promise<FormState> {
+  await requireOwner();
+  const p = z.coerce.number().int().min(1).max(60).safeParse(fd(f, "round_up_minutes"));
+  if (!p.success) return { status: "error", message: "Enter 1 to 60 minutes." };
+  const supabase = await createSupabaseServerClient();
+  const { error } = await supabase.from("settings").update({ value: p.data }).eq("key", "timeclock.round_up_minutes");
+  if (error) return { status: "error", message: "Could not save." };
+  revalidatePath("/workforce/timeclock");
+  return { status: "ok", message: "Saved." };
+}
+
+const Fix = z.object({
+  kind: z.enum(["shift", "entry"]), id: z.uuid(),
+  day: z.iso.date(), started: z.string().regex(/^\d{2}:\d{2}$/), ended: z.union([z.string().regex(/^\d{2}:\d{2}$/), z.literal("")]),
+  ended_day: z.union([z.iso.date(), z.literal("")]), reason: z.string().trim().min(3).max(300), tz: z.string().min(3).max(60),
+});
+
+/** A manager corrects a time (forgotten clock-out, timer left running). The database checks who and logs it. */
+export async function fixClockTime(_p: FormState, f: FormData): Promise<FormState> {
+  await requireManager();
+  const p = Fix.safeParse({ kind: fd(f, "kind"), id: fd(f, "id"), day: fd(f, "day"), started: fd(f, "started"), ended: fd(f, "ended"),
+    ended_day: fd(f, "ended_day"), reason: fd(f, "reason"), tz: fd(f, "tz") });
+  if (!p.success) return { status: "error", message: "Enter the times and say why they changed." };
+  try { assertNoAccessCodes(p.data.reason); } catch { return { status: "error", message: "The reason can't contain an access code." }; }
+  const started = zonedTimeToUtc(p.data.day, p.data.started, p.data.tz);
+  let ended: Date | null = p.data.ended ? zonedTimeToUtc(p.data.ended_day || p.data.day, p.data.ended, p.data.tz) : null;
+  if (ended && ended < started && !p.data.ended_day) ended = new Date(ended.getTime() + 86_400_000); // ended after midnight
+  const supabase = await createSupabaseServerClient();
+  const { error } = await supabase.rpc("fix_clock_time", { p_kind: p.data.kind, p_id: p.data.id, p_started: started.toISOString(), p_ended: (ended ? ended.toISOString() : null) as unknown as string, p_reason: p.data.reason });
+  if (error) return { status: "error", message: ["22023", "42501"].includes(error.code) ? error.message : "Could not save the change." };
+  revalidatePath("/workforce/timeclock");
+  return { status: "ok", message: "Time corrected." };
 }

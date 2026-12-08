@@ -48,6 +48,7 @@ export async function workedMinutesByJob(supabase: Db, jobIds: string[]): Promis
   for (let i = 0; i < jobIds.length; i += 300) {
     const { data } = await supabase.from("time_entries").select("job_id, started_at, ended_at").in("job_id", jobIds.slice(i, i + 300)).not("ended_at", "is", null).is("archived_at", null);
     for (const t of data ?? []) {
+      if (!t.job_id) continue;
       const m = (new Date(t.ended_at!).getTime() - new Date(t.started_at).getTime()) / 60_000;
       out.set(t.job_id, (out.get(t.job_id) ?? 0) + Math.max(0, m));
     }

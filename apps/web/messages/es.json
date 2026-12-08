@@ -171,6 +171,22 @@
     "open": "Abrir",
     "jobFinished": "Trabajo terminado. ¡Buen trabajo!",
     "noJobs": "Sin trabajos hoy ni mañana",
-    "noJobsHint": "Disfruta el descanso. Los trabajos nuevos aparecen aquí en cuanto se asignan."
+    "noJobsHint": "Disfruta el descanso. Los trabajos nuevos aparecen aquí en cuanto se asignan.",
+    "clockTitle": "Reloj del día",
+    "clockedOut": "No has marcado entrada.",
+    "clockedInSince": "Entrada marcada a las {time}",
+    "clockedFor": "{duration} hasta ahora",
+    "clockIn": "Marcar entrada",
+    "clockOut": "Marcar salida",
+    "clockOutHint": "Al marcar salida también se detiene cualquier temporizador de proyecto en marcha.",
+    "projectClock": "Reloj del proyecto",
+    "projectRunning": "Temporizador en marcha desde las {time}",
+    "projectStopped": "Temporizador detenido",
+    "projectTotal": "Tiempo en esto hasta ahora: {duration}",
+    "projectStart": "Iniciar temporizador",
+    "projectResume": "Reanudar temporizador",
+    "projectPause": "Pausar temporizador",
+    "projectHint": "El tiempo aquí se cobra a esta propiedad. ¿No marcaste entrada? Al iniciar el temporizador se marca tu entrada.",
+    "projectOtherRunning": "Al iniciar este se pausa tu otro temporizador."
   }
 }

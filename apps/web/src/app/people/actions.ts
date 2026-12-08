@@ -69,3 +69,13 @@ export async function saveSkills(_prev: FormState, formData: FormData): Promise<
   revalidatePath(`/people/${personId.data}`);
   return { status: "ok", message: "Saved." };
 }
+
+/** Whether this person uses the day clock (clock in and out). Owner only; the database checks too. */
+export async function setUsesTimeClock(formData: FormData) {
+  await requireAccess();
+  const personId = Id.parse(formData.get("person_id"));
+  const on = formData.get("on") === "yes";
+  const supabase = await createSupabaseServerClient();
+  await supabase.from("people").update({ uses_time_clock: on }).eq("id", personId);
+  revalidatePath(`/people/${personId}`);
+}
