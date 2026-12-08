@@ -2,14 +2,15 @@ import { notFound } from "next/navigation";
 import { localTime } from "@bg/core";
 import { ActionForm } from "@/components/action-form";
 import { AppShell } from "@/components/app-shell";
-import { Button, Card, Input, PageHeader } from "@/components/ui";
+import { Button, Card, PageHeader } from "@/components/ui";
 import { requireAccess } from "@/lib/access";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { AccessCodeList } from "@/app/properties/[id]/access-codes";
 import { acceptJob, checkIn } from "@/app/jobs/[id]/field-actions";
-import { completeJob, reportProblem } from "../../actions";
+import { completeJob } from "../../actions";
 import { ProjectClockCard } from "@/components/time-clock";
 import { Checklist, type ChecklistItemView } from "./checklist";
+import { ProblemReport, type ProblemKind, type ReportedProblem } from "./problem-report";
 
 const FIELD_SECTIONS = ["emergency", "cleaning", "appliances", "utilities", "amenities", "pool", "hot_tub"];
 
@@ -24,12 +25,25 @@ export default async function FieldJobPage({ params }: { params: Promise<{ id: s
   const tz = prop?.timezone ?? "America/New_York";
   const mine = job.assignee_person_id === access.person_id;
 
-  const [{ data: run }, { data: codes }, { data: wifi }, { data: sections }] = await Promise.all([
+  const [{ data: run }, { data: codes }, { data: wifi }, { data: sections }, { data: problems }] = await Promise.all([
     supabase.from("checklist_runs").select("id, completed_at, checklist_run_items(id, checked, checklist_template_items(section, label, requires_photo, position))").eq("job_id", id).maybeSingle(),
     supabase.from("property_access_codes").select("id, kind, label, location, updated_at").eq("property_id", job.property_id).is("archived_at", null),
     supabase.from("property_access_info").select("wifi_network, wifi_password").eq("property_id", job.property_id).maybeSingle(),
     supabase.from("property_sections").select("section_key, title, fields, body_md").eq("property_id", job.property_id).in("section_key", FIELD_SECTIONS).order("position"),
+    // Problems reported from this job (people other than managers see only their own).
+    supabase.from("items").select("id, title, problem_kind, priority").eq("source_job_id", id).is("archived_at", null).order("created_at"),
   ]);
+  const { data: problemAtts } = problems?.length
+    ? await supabase.from("attachments").select("entity_id, path").eq("entity_type", "item").in("entity_id", problems.map((p) => p.id)).is("archived_at", null).order("created_at")
+    : { data: [] };
+  const problemPhotos = new Map<string, string[]>();
+  for (const a of problemAtts ?? []) {
+    const { data: s } = await supabase.storage.from("attachments").createSignedUrl(a.path, 600);
+    if (s?.signedUrl) problemPhotos.set(a.entity_id, [...(problemPhotos.get(a.entity_id) ?? []), s.signedUrl]);
+  }
+  const reported: ReportedProblem[] = (problems ?? []).map((p) => ({
+    id: p.id, title: p.title, kind: (p.problem_kind ?? "other") as ProblemKind, urgent: p.priority === "urgent", photoUrls: problemPhotos.get(p.id) ?? [],
+  }));
 
   const runItems = (run?.checklist_run_items ?? []) as unknown as { id: string; checked: boolean; checklist_template_items: { section: string; label: string; requires_photo: boolean; position: number } }[];
   const { data: atts } = runItems.length
@@ -93,14 +107,7 @@ export default async function FieldJobPage({ params }: { params: Promise<{ id: s
         <Card title="Supplies" description="Running low on something? Record what's left; a low count puts it on this property's order.">
           <a href={`/properties/${job.property_id}/supplies`} className="inline-flex min-h-10 items-center rounded-brand border border-line bg-card px-4 text-sm font-semibold text-accent">Count supplies</a>
         </Card>
-        <Card title="Report a problem">
-          <ActionForm action={reportProblem} submitLabel="Send report" testId="problem-form">
-            <input type="hidden" name="job_id" value={job.id} />
-            <label className="block text-sm">What&apos;s wrong?<Input name="title" required maxLength={200} placeholder="e.g. Dishwasher leaking" /></label>
-            <label className="block text-sm">Details<textarea name="body" rows={3} className="w-full rounded-brand border border-line bg-card px-3 py-2 text-[15px] font-normal focus:border-accent focus:outline-none" /></label>
-            <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="urgent" value="yes" /> Urgent (alert my manager now)</label>
-          </ActionForm>
-        </Card>
+        <ProblemReport jobId={job.id} propertyId={job.property_id} reported={reported} />
       </div>
     </AppShell>
   );

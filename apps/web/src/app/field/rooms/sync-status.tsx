@@ -25,7 +25,7 @@ export function SyncStatus({ className = "mb-4" }: { className?: string }) {
   }, []);
   const flush = useCallback(async () => {
     const sent = await flushOutbox(async (u) => {
-      await recordPhoto({ runItemId: u.runItemId, jobId: u.jobId, propertyId: u.propertyId, path: u.path, contentType: u.contentType, size: u.size });
+      await recordPhoto({ runItemId: u.runItemId || undefined, itemId: u.itemId, jobId: u.jobId, propertyId: u.propertyId, path: u.path, contentType: u.contentType, size: u.size });
     });
     refresh();
     if (sent && navigator.onLine) router.refresh();

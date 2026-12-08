@@ -12,7 +12,10 @@ export interface PendingUpload {
   path: string;
   contentType: string;
   size: number;
+  /** A checklist photo's checklist line, or "" for a photo on a problem report. */
   runItemId: string;
+  /** A photo on a problem report (the report's item id). */
+  itemId?: string;
   jobId: string;
   propertyId: string;
   blob: Blob;

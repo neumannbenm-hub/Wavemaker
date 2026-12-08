@@ -31,7 +31,7 @@ export function Checklist({ items, jobId, propertyId }: { items: ChecklistItemVi
 
   const flush = useCallback(async () => {
     const uploaded = await processQueue(async (u) => {
-      await recordPhoto({ runItemId: u.runItemId, jobId: u.jobId, propertyId: u.propertyId, path: u.path, contentType: u.contentType, size: u.size });
+      await recordPhoto({ runItemId: u.runItemId || undefined, itemId: u.itemId, jobId: u.jobId, propertyId: u.propertyId, path: u.path, contentType: u.contentType, size: u.size });
     });
     setPending((await listPending()).filter((u) => u.jobId === jobId));
     // Only refresh when something actually uploaded (refreshing offline would reload the page).

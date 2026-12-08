@@ -343,6 +343,17 @@ Screen" gives them an icon and lets it open full screen.
    assigned to whoever you choose. **Maintenance** still makes work orders, as before.
 7. Edit the deep-clean checklists like any other under the hotel's **Checklists** page.
 
+### Demo script (cleaners reporting problems at a house)
+
+1. Sign in as the sample cleaner (`cleaner1@sample.test`) and open a job from **My day**.
+2. Under **Report a problem**, pick **Broken**, **Damaged**, **Missing** or **Other problem**, say what's
+   wrong, add details and **Add photos** (several at once; tap × to drop one). Tick **Urgent** to alert
+   the managers by text right away. **Send report**.
+3. The report is sent first, then the photos upload. With a weak signal they wait on the phone and
+   upload when it's back. **Reported on this job** lists everything the cleaner reported there, with photos.
+4. As the owner, open **Tickets**: each report is a ticket for that property showing the kind, the
+   photos, and a link to the job it came from. For **Damaged** or **Missing**, **Start a claim** is offered.
+
 ### Demo script (time clocks: day clock and project clock)
 
 1. Sign in as the sample maintenance tech (`maintenance1@sample.test`). **My day** (and Maintenance)

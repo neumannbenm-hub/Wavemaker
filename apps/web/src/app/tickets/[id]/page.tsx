@@ -16,6 +16,8 @@ import { addTicketPhoto, makeJobFromTicket, updateTicket } from "../actions";
 
 const fmt = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) : "—");
 
+const PROBLEM_KIND: Record<string, string> = { broken: "Broken", damaged: "Damaged", missing: "Missing", other: "Other problem" };
+
 export default async function TicketPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ created?: string }> }) {
   const access = await requireAccess();
   const { id } = await params;
@@ -51,13 +53,17 @@ export default async function TicketPage({ params, searchParams }: { params: Pro
   return (
     <AppShell access={access}>
       <PageHeader back={{ href: "/tickets", label: "Tickets" }} eyebrow="Ticket" title={t.title} testId="ticket-title"
-        description={<><Link className="link" href={`/properties/${prop?.id}`}>{prop?.name}</Link> · opened {fmt(t.created_at)}{creator ? ` by ${creator.full_name}` : ""}{t.source === "field_report" ? " from a job" : ""}</>}>
+        description={<><Link className="link" href={`/properties/${prop?.id}`}>{prop?.name}</Link> · opened {fmt(t.created_at)}{creator ? ` by ${creator.full_name}` : ""}{t.source === "field_report" ? (t.source_job_id ? <> from <Link className="link" href={`/jobs/${t.source_job_id}`}>a job</Link></> : " from a job") : ""}</>}>
         <div className="flex flex-wrap gap-2">
+          {t.problem_kind ? <Badge tone={t.problem_kind === "other" ? "info" : "warn"}>{PROBLEM_KIND[t.problem_kind] ?? t.problem_kind}</Badge> : null}
           {category ? <CategoryBadge name={category.name} color={category.color} /> : null}
           <Badge tone={PRIORITY_TONE[t.priority]}>{t.priority}</Badge>
           <Badge tone={TICKET_STATUS_TONE[t.status]}>{t.status.replace("_", " ")}</Badge>
         </div>
         {created ? <div className="mt-3"><Notice>Ticket created.</Notice></div> : null}
+        {manager && open && (t.problem_kind === "damaged" || t.problem_kind === "missing") ? (
+          <p className="mt-3 text-sm text-muted">Guest damage or a missing item? <Link className="link" href={`/claims/new?property=${prop?.id}`}>Start a claim</Link> and add these photos as evidence.</p>
+        ) : null}
       </PageHeader>
 
       {decisions.length ? <div className="mb-5 space-y-3">{decisions.map((d) => <DecisionCard key={d.id} d={d} />)}</div> : null}

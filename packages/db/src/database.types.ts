@@ -2199,9 +2199,11 @@ export type Database = {
           pm_due_on: string | null;
           pm_plan_id: string | null;
           priority: string;
+          problem_kind: string | null;
           property_id: string | null;
           resolved_at: string | null;
           source: string;
+          source_job_id: string | null;
           started_at: string | null;
           status: string;
           title: string;
@@ -2236,9 +2238,11 @@ export type Database = {
           pm_due_on?: string | null;
           pm_plan_id?: string | null;
           priority?: string;
+          problem_kind?: string | null;
           property_id?: string | null;
           resolved_at?: string | null;
           source?: string;
+          source_job_id?: string | null;
           started_at?: string | null;
           status?: string;
           title: string;
@@ -2272,9 +2276,11 @@ export type Database = {
           pm_due_on?: string | null;
           pm_plan_id?: string | null;
           priority?: string;
+          problem_kind?: string | null;
           property_id?: string | null;
           resolved_at?: string | null;
           source?: string;
+          source_job_id?: string | null;
           started_at?: string | null;
           status?: string;
           title?: string;
@@ -2340,6 +2346,13 @@ export type Database = {
             columns: ["property_id"];
             isOneToOne: false;
             referencedRelation: "properties";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "items_source_job_id_fkey";
+            columns: ["source_job_id"];
+            isOneToOne: false;
+            referencedRelation: "jobs";
             referencedColumns: ["id"];
           },
           {
@@ -5200,6 +5213,7 @@ export type Database = {
         Args: {
           p_body: string;
           p_job: string;
+          p_kind?: string;
           p_title: string;
           p_urgent?: boolean;
         };

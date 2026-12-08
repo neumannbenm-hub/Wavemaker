@@ -19,16 +19,39 @@ export async function toggleChecklistItem(runItemId: string, checked: boolean, j
 }
 
 /** Record a photo that the phone already uploaded to private storage. */
-export async function recordPhoto(input: { runItemId: string; jobId: string; propertyId: string; path: string; contentType: string; size: number }) {
+const PHOTO_TYPES = ["image/jpeg", "image/png", "image/webp", "image/heic"] as const;
+
+/**
+ * Save the attachment row for a photo the phone has uploaded: a checklist photo
+ * (`runItemId`) or a photo on a problem report (`itemId`, a report you made).
+ */
+export async function recordPhoto(input: { runItemId?: string; itemId?: string; jobId: string; propertyId: string; path: string; contentType: string; size: number }) {
   await requireAccess();
+  const supabase = await createSupabaseServerClient();
+  if (input.itemId) {
+    const p = z.object({
+      itemId: z.uuid(), jobId: z.uuid(), propertyId: z.uuid(),
+      path: z.string().regex(/^[0-9a-f-]{36}\/items\/[0-9a-f-]{36}\/[0-9a-f-]{36}\.(jpg|jpeg|png|webp|heic)$/),
+      contentType: z.enum(PHOTO_TYPES), size: z.number().int().min(1).max(26214400),
+    }).parse(input);
+    if (!p.path.startsWith(`${p.propertyId}/items/${p.itemId}/`)) throw new Error("Bad photo path.");
+    // Only on a report you can see that belongs to this property (your own, via the database's rules).
+    const { data: item } = await supabase.from("items").select("id, property_id").eq("id", p.itemId).maybeSingle();
+    if (!item || item.property_id !== p.propertyId) throw new Error("Unknown report.");
+    const { error } = await supabase.from("attachments").insert({
+      path: p.path, property_id: p.propertyId, entity_type: "item", entity_id: p.itemId, content_type: p.contentType, size_bytes: p.size,
+    });
+    if (error && error.code !== "23505") throw new Error("Could not record the photo.");
+    revalidatePath(`/field/jobs/${p.jobId}`);
+    return;
+  }
   const p = z.object({
     runItemId: z.uuid(), jobId: z.uuid(), propertyId: z.uuid(),
     path: z.string().regex(/^[0-9a-f-]{36}\/jobs\/[0-9a-f-]{36}\/[0-9a-f-]{36}\/[0-9a-f-]{36}\.(jpg|jpeg|png|webp|heic)$/),
-    contentType: z.enum(["image/jpeg", "image/png", "image/webp", "image/heic"]),
+    contentType: z.enum(PHOTO_TYPES),
     size: z.number().int().min(1).max(26214400),
   }).parse(input);
   if (!p.path.startsWith(`${p.propertyId}/jobs/${p.jobId}/${p.runItemId}/`)) throw new Error("Bad photo path.");
-  const supabase = await createSupabaseServerClient();
   const { error } = await supabase.from("attachments").insert({
     path: p.path, property_id: p.propertyId, entity_type: "checklist_run_item", entity_id: p.runItemId, content_type: p.contentType, size_bytes: p.size,
   });
@@ -47,20 +70,25 @@ export async function completeJob(_prev: FormState, formData: FormData): Promise
   redirect("/field?done=1");
 }
 
-export async function reportProblem(_prev: FormState, formData: FormData): Promise<FormState> {
+export type ProblemResult = { status: "ok" | "error"; message: string; itemId?: string };
+
+/** A problem found on a job (broken, damaged, missing, other). Photos are uploaded afterwards and attached to it. */
+export async function reportProblem(formData: FormData): Promise<ProblemResult> {
   const access = await requireAccess();
-  const p = z.object({ job_id: z.uuid(), title: z.string().trim().min(3).max(200), body: z.string().max(4000), urgent: z.string().optional() })
-    .safeParse({ job_id: formData.get("job_id"), title: formData.get("title"), body: formData.get("body") ?? "", urgent: formData.get("urgent") ?? undefined });
-  if (!p.success) return { status: "error", message: "Describe the problem in a few words." };
+  const p = z.object({
+    job_id: z.uuid(), kind: z.enum(["broken", "damaged", "missing", "other"]),
+    title: z.string().trim().min(3).max(200), body: z.string().max(4000), urgent: z.string().optional(),
+  }).safeParse({ job_id: formData.get("job_id"), kind: formData.get("kind") ?? "other", title: formData.get("title"), body: formData.get("body") ?? "", urgent: formData.get("urgent") ?? undefined });
+  if (!p.success) return { status: "error", message: "describe" };
   try {
     assertNoAccessCodes({ title: p.data.title, body: p.data.body });
-  } catch (e) {
-    return { status: "error", message: e instanceof Error ? e.message : "Remove the code." };
+  } catch {
+    return { status: "error", message: "code" };
   }
   const supabase = await createSupabaseServerClient();
   const urgent = p.data.urgent === "yes";
-  const { data: itemId, error } = await supabase.rpc("report_problem", { p_job: p.data.job_id, p_title: p.data.title, p_body: p.data.body, p_urgent: urgent });
-  if (error || !itemId) return { status: "error", message: "Could not send the report." };
+  const { data: itemId, error } = await supabase.rpc("report_problem", { p_job: p.data.job_id, p_title: p.data.title, p_body: p.data.body, p_urgent: urgent, p_kind: p.data.kind });
+  if (error || !itemId) return { status: "error", message: "failed" };
   // Alert the people who manage this property (urgent problems only).
   if (urgent) {
     const { data: job } = await supabase.from("jobs").select("property_id, properties(name)").eq("id", p.data.job_id).single();
@@ -72,7 +100,7 @@ export async function reportProblem(_prev: FormState, formData: FormData): Promi
     }
   }
   revalidatePath(`/field/jobs/${p.data.job_id}`);
-  return { status: "ok", message: urgent ? "Reported. Your manager has been alerted." : "Reported. Thanks!" };
+  return { status: "ok", message: urgent ? "urgent" : "sent", itemId: itemId as string };
 }
 
 // ---------------------------------------------------------------------------
