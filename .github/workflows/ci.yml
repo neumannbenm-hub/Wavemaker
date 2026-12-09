@@ -1,0 +1,77 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  GITLEAKS_VERSION: "8.30.0"
+
+jobs:
+  checks:
+    name: Typecheck, lint, unit tests, guards, secret scan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm typecheck
+      - run: pnpm lint
+      - run: pnpm test
+      - name: Hard rule 1 guard (no OwnerRez writes)
+        run: pnpm check:guards
+      - name: Secret scan (gitleaks, full history)
+        run: |
+          curl -sSL "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz" | tar xz gitleaks
+          ./gitleaks git --redact --no-banner --config .gitleaks.toml .
+
+  database-and-e2e:
+    name: Database (RLS) tests and end-to-end tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Start local Supabase
+        run: pnpm exec supabase start
+      - name: Database tests (row-level security and hard rules)
+        run: pnpm exec supabase test db
+      - name: Generated types are up to date
+        run: |
+          pnpm exec supabase gen types typescript --local > /tmp/types.ts 2>/dev/null
+          pnpm exec prettier /tmp/types.ts > /tmp/types.formatted.ts
+          diff -q /tmp/types.formatted.ts packages/db/src/database.types.ts || (echo "Run: pnpm db:types && pnpm exec prettier --write packages/db/src/database.types.ts" && exit 1)
+      - name: Local environment for the app (local demo keys only)
+        run: |
+          pnpm exec supabase status -o json > /tmp/sb.json
+          {
+            echo "NEXT_PUBLIC_SUPABASE_URL=$(jq -r .API_URL /tmp/sb.json)"
+            echo "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=$(jq -r .PUBLISHABLE_KEY /tmp/sb.json)"
+            echo "NEXT_PUBLIC_SITE_URL=http://127.0.0.1:3000"
+            echo "DATABASE_URL=$(jq -r .DB_URL /tmp/sb.json)"
+            echo "MAILPIT_URL=$(jq -r .MAILPIT_URL /tmp/sb.json)"
+          } >> "$GITHUB_ENV"
+      - run: pnpm --filter @bg/web build
+      - name: No secrets in the browser bundle
+        run: node scripts/check-client-bundle.mjs
+      - name: Install Playwright browser
+        run: pnpm --filter @bg/web exec playwright install --with-deps chromium
+      - name: End-to-end tests
+        run: pnpm --filter @bg/web test:e2e

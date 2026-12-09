@@ -1,0 +1,17 @@
+{
+  "name": "@bg/integrations",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./ownerrez": "./src/ownerrez/index.ts",
+    "./notion": "./src/notion/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p .",
+    "lint": "eslint src"
+  },
+  "dependencies": {
+    "@bg/core": "workspace:*"
+  }
+}

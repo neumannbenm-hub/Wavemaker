@@ -1,0 +1,9 @@
+# Git hooks. Install once with: pnpm exec lefthook install
+# Requires the gitleaks binary (see README, "Secret scanning").
+pre-commit:
+  parallel: true
+  commands:
+    secret-scan:
+      run: gitleaks git --staged --redact --no-banner --config .gitleaks.toml
+    ownerrez-guard:
+      run: node scripts/check-guards.mjs

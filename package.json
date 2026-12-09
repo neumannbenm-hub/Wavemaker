@@ -1,0 +1,43 @@
+{
+  "name": "book-and-gather-ops",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@10.28.0",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "pnpm --filter @bg/web dev",
+    "dev:worker": "pnpm --filter @bg/worker dev",
+    "build": "pnpm -r build",
+    "typecheck": "pnpm -r typecheck",
+    "lint": "pnpm -r lint",
+    "test": "vitest run",
+    "test:db": "supabase test db",
+    "test:e2e": "pnpm --filter @bg/web test:e2e",
+    "db:start": "supabase start",
+    "db:reset": "supabase db reset",
+    "db:types": "supabase gen types typescript --local > packages/db/src/database.types.ts",
+    "check:guards": "node scripts/check-guards.mjs",
+    "format": "prettier --write ."
+  },
+  "devDependencies": {
+    "@types/node": "22.20.7",
+    "eslint": "9.39.5",
+    "lefthook": "2.2.4",
+    "prettier": "3.10.1",
+    "supabase": "3.4.0",
+    "typescript": "5.9.3",
+    "typescript-eslint": "8.74.0",
+    "vitest": "4.1.12"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "supabase",
+      "lefthook",
+      "esbuild",
+      "sharp",
+      "unrs-resolver"
+    ]
+  }
+}

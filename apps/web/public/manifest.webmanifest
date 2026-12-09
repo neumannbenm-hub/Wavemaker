@@ -1,0 +1,12 @@
+{
+  "name": "Book N' Gather Operations",
+  "short_name": "BNG Ops",
+  "start_url": "/field",
+  "display": "standalone",
+  "background_color": "#faf6f1",
+  "theme_color": "#3e5264",
+  "icons": [
+    { "src": "/brand/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}
