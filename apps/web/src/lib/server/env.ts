@@ -2,7 +2,7 @@ import "server-only";
 
 /**
  * The ONLY file that reads secret environment variables (an ESLint rule
- * enforces this). Values are entered by the Owner in Vercel / Railway.
+ * enforces this). Values are entered by the Owner in Railway.
  * Nothing here is ever sent to the browser or logged.
  */
 export const serverEnv = {

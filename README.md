@@ -28,7 +28,7 @@ decision is logged in [docs/decisions.md](docs/decisions.md).
 
 | Folder | What it is |
 |---|---|
-| `apps/web` | The website and mobile field view (Next.js). Hosted on Vercel. |
+| `apps/web` | The website and mobile field view (Next.js). Hosted on Railway. |
 | `apps/worker` | The always-on background worker (job queue, syncs, later the browser-login agents). Hosted on Railway. |
 | `packages/core` | Shared rules: access-code detector, log redaction, roles. |
 | `packages/integrations` | One adapter per outside system. OwnerRez is read-only by design. |
@@ -42,14 +42,22 @@ We build for free first and sign up only at go-live (see
 [Go-live checklist](#go-live-checklist)). Prices change; check each vendor's
 pricing page when you sign up.
 
-| Service | When needed | About |
-|---|---|---|
-| Supabase Pro (database, sign-in, files) | Go-live | $25/month |
-| Vercel Pro (website hosting) | Go-live | $20/month (1 deploying seat; staff don't count) |
-| Railway (worker) | Go-live, or Phase 2 for real syncs | $5 plan + usage, about $10–15/month |
-| Twilio (text alerts) | Phase 1, after A2P 10DLC approval | about 1.2¢ per text plus a few dollars a month for the number and campaign |
-| Resend (sign-in and alert emails) | Before real staff sign in | free tier to start |
-| xAI API (Grok agents) | Phase 2 | usage-based, roughly $20–80/month; capped in Settings |
+**Starting cheap (what we're doing first): about $5–10 a month.**
+
+| Service | Plan | About | What it does |
+|---|---|---|---|
+| Supabase | Free to start | $0 | Database, sign-in, photos |
+| Railway | Hobby | $5/month including $5 of use; about $5–10 in total | Runs the website **and** the background worker |
+| Resend | Free | $0 (3,000 emails a month) | Sign-in and alert emails |
+| Twilio | When you want texts | about 1.2¢ per text plus a few dollars a month | Text alerts (after A2P 10DLC approval) |
+| xAI API (Grok agents) | Phase 2 | usage-based, roughly $20–80/month; capped in Settings | AI agents |
+
+**When to move Supabase to Pro ($25/month):** before photos reach the free plan's 1 GB (roughly
+500–1,000 photos), and before you rely on it for payroll records. The free plan has no
+backups you can restore, and it pauses a project nobody has used for 7 days.
+
+The website runs on Railway rather than Vercel: Vercel's free plan is for non-commercial use only
+(a business needs Pro at $20/month), and Railway already runs the worker.
 
 ---
 
@@ -383,34 +391,71 @@ Screen" gives them an icon and lets it open full screen.
 
 ## Go-live checklist
 
-Do these in order when you're ready for real staff. Never paste a key into
-chat or into a file in this repo. Enter each one only where listed.
+Do these in order. Never paste a key or password into chat or into a file in this repo.
+Enter each one only where listed.
 
-1. **Supabase** (supabase.com): create an organization on the **Pro** plan and one project.
-   - Link and push the database: `pnpm exec supabase link --project-ref <ref>` then `pnpm exec supabase db push`.
-     (Don't load `seed.sql` into the real project.)
-   - **Authentication → Sign In / Providers:** Email on, "Allow new users to sign up" **off** (invite-only).
-   - **Authentication → Multi-Factor:** TOTP (authenticator app) **on**.
-   - **Authentication → URL Configuration:** Site URL = your app address; add `https://<your-app>/auth/confirm` to Redirect URLs.
-   - **Authentication → Emails → SMTP:** connect **Resend** (smtp.resend.com, your Resend API key as the password). The built-in sender is for testing only.
-   - Add yourself: **Authentication → Users → Invite**, then in the SQL editor create your `people` row and an `owner` membership with `all_properties = true`.
-2. **Vercel** (vercel.com, **Pro** plan): import this GitHub repo, set **Root Directory** to `apps/web`, and add these environment variables:
-   `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (Supabase → Project Settings → API),
-   `NEXT_PUBLIC_SITE_URL` (your app address), `DATABASE_URL` (Supabase → Connect → Session pooler).
-3. **Railway** (railway.com, Hobby plan to start): new project → deploy from GitHub repo. It uses
-   `apps/worker/railway.json` and `apps/worker/Dockerfile`. Add the variables `DATABASE_URL`,
-   `PUBLIC_APP_URL` (your app address), `WORKER_PUBLIC_URL` (the address Railway gives the worker) and
-   `LOG_LEVEL=info`. Health check: `/health`.
-4. In the app as Owner: **Settings → System check → Run test job**, which proves the website, database and worker are connected.
+### 1. Supabase (database, sign-in, photos)
+
+1. Sign up at **supabase.com** (GitHub sign-in is easiest). **New project**, Free plan, name
+   `book-and-gather`, region **East US**. Click **Generate** for the database password and keep it
+   in your password manager.
+2. **Authentication → Sign In / Providers:** Email on; "Allow new users to sign up" **off** (invite-only).
+3. **Authentication → Multi-Factor:** TOTP (authenticator app) **on**.
+4. **Authentication → Emails → SMTP:** connect **Resend** (step 2 below) so sign-in emails really arrive.
+   The built-in sender is for testing only and sends just a few emails an hour.
+5. **Authentication → Users → Invite user:** invite yourself.
+
+### 2. Resend (emails)
+
+Sign up at **resend.com**, add and verify your domain (it gives you a few DNS records to add where
+your domain is managed), and create an API key. Enter it in Supabase → Authentication → Emails →
+SMTP: host `smtp.resend.com`, port `465`, user `resend`, password = the API key, and a sender
+address on your domain.
+
+### 3. Build the database (no typing commands)
+
+1. In Supabase press **Connect** and copy the **Session pooler** connection string. Put your
+   database password in place of `[YOUR-PASSWORD]`.
+2. On GitHub: this repo → **Settings → Secrets and variables → Actions → New repository secret**.
+   Name `SUPABASE_DB_URL`, value = that connection string. Only GitHub can read it.
+3. **Actions → Set up database → Run workflow.** The first time, fill in your email (the one you
+   invited) and your name: it builds every table and makes you the Owner. Run it again (with the
+   email empty) after each update to apply new changes. Sample data is never loaded.
+
+### 4. Railway (website and worker)
+
+1. Sign up at **railway.com**, choose the **Hobby** plan, and connect GitHub.
+2. **New project → Deploy from GitHub repo** → this repo. That makes the first service; add a
+   second with **New → GitHub repo** (same repo). Name them `web` and `worker`.
+3. In each service's **Settings → Config-as-code**, set the file:
+   `web` → `apps/web/railway.json`, `worker` → `apps/worker/railway.json`.
+4. `web` → **Settings → Networking → Generate domain**. That's your app address (for example
+   `https://web-production-1234.up.railway.app`). You can add your own domain later.
+5. **Variables** on `web`:
+   `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (Supabase → Project
+   Settings → API), `NEXT_PUBLIC_SITE_URL` (your app address), `DATABASE_URL` (the same Session
+   pooler string as step 3).
+6. **Variables** on `worker`: `DATABASE_URL` (same), `PUBLIC_APP_URL` (your app address),
+   `LOG_LEVEL=info`; after generating a domain for the worker too, `WORKER_PUBLIC_URL` (its address).
+   For alert emails also `RESEND_API_KEY` and `RESEND_FROM`.
+7. Back in Supabase → **Authentication → URL Configuration:** Site URL = your app address; add
+   `<your app address>/auth/confirm` to Redirect URLs.
+
+### 5. Check it works
+
+Open your app address, sign in with the emailed link, and set up two-step sign-in with an
+authenticator app. Then **Settings → System check → Run test job** proves the website, database
+and worker are connected. Turn on **email.live** in Settings → Feature switches when you want
+alert emails to really go out.
 
 ### Where every key goes
 
 | Key | Where you enter it |
 |---|---|
-| Supabase URL and publishable key | Vercel environment variables |
-| `DATABASE_URL` | Vercel **and** Railway environment variables |
+| Supabase URL and publishable key | Railway `web` variables |
+| `DATABASE_URL` | Railway `web` and `worker` variables, and the GitHub secret `SUPABASE_DB_URL` |
 | Resend API key | Supabase → Auth → SMTP (and Railway, Phase 1) |
-| `XAI_API_KEY` (Grok) | Vercel and Railway (Phase 2) |
+| `XAI_API_KEY` (Grok) | Railway `web` and `worker` (Phase 2) |
 | Twilio SID, token, number | Railway (after A2P 10DLC approval) |
 | `RESEND_FROM` | Railway |
 | `PUBLIC_APP_URL`, `WORKER_PUBLIC_URL` | Railway |

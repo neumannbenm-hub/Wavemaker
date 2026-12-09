@@ -1,7 +1,7 @@
 # Connecting The Warren to Mews
 
 This is the step-by-step for connecting a hotel to Mews. Do the **Go-live
-checklist** in the README first (Supabase, Vercel, Railway), so the app is
+checklist** in the README first (Supabase, Resend, Railway), so the app is
 running and **Settings → System check → Run test job** works.
 
 ## What the connection does
