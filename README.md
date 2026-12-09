@@ -403,7 +403,10 @@ Enter each one only where listed.
 3. **Authentication → Multi-Factor:** TOTP (authenticator app) **on**.
 4. **Authentication → Emails → SMTP:** connect **Resend** (step 2 below) so sign-in emails really arrive.
    The built-in sender is for testing only and sends just a few emails an hour.
-5. **Authentication → Users → Invite user:** invite yourself.
+5. **Authentication → Users → Add user → Create new user:** your email, any strong password (sign-in
+   uses an emailed link, not this password), tick **Auto Confirm User**.
+6. Database password: use **letters and numbers only**. Symbols such as `#`, `?`, `@` or `/` break
+   the connection string.
 
 ### 2. Resend (emails)
 
@@ -418,28 +421,36 @@ address on your domain.
    database password in place of `[YOUR-PASSWORD]`.
 2. On GitHub: this repo → **Settings → Secrets and variables → Actions → New repository secret**.
    Name `SUPABASE_DB_URL`, value = that connection string. Only GitHub can read it.
-3. **Actions → Set up database → Run workflow.** The first time, fill in your email (the one you
-   invited) and your name: it builds every table and makes you the Owner. Run it again (with the
+3. **Actions → Set up database → Run workflow.** The first time, fill in your email (the user you
+   created) and your name: it builds every table and makes you the Owner. Run it again (with the
    email empty) after each update to apply new changes. Sample data is never loaded.
 
 ### 4. Railway (website and worker)
 
-1. Sign up at **railway.com**, choose the **Hobby** plan, and connect GitHub.
-2. **New project → Deploy from GitHub repo** → this repo. That makes the first service; add a
-   second with **New → GitHub repo** (same repo). Name them `web` and `worker`.
-3. In each service's **Settings → Config-as-code**, set the file:
-   `web` → `apps/web/railway.json`, `worker` → `apps/worker/railway.json`.
-4. `web` → **Settings → Networking → Generate domain**. That's your app address (for example
-   `https://web-production-1234.up.railway.app`). You can add your own domain later.
-5. **Variables** on `web`:
-   `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (Supabase → Project
-   Settings → API), `NEXT_PUBLIC_SITE_URL` (your app address), `DATABASE_URL` (the same Session
-   pooler string as step 3).
-6. **Variables** on `worker`: `DATABASE_URL` (same), `PUBLIC_APP_URL` (your app address),
-   `LOG_LEVEL=info`; after generating a domain for the worker too, `WORKER_PUBLIC_URL` (its address).
-   For alert emails also `RESEND_API_KEY` and `RESEND_FROM`.
-7. Back in Supabase → **Authentication → URL Configuration:** Site URL = your app address; add
-   `<your app address>/auth/confirm` to Redirect URLs.
+1. Sign up at **railway.com** with GitHub. The free trial is enough to start; move to **Hobby**
+   ($5/month) before staff rely on it. Let Railway see only the **Wavemaker** repo.
+2. **New project → GitHub Repository → Wavemaker.** Railway finds two services; rename them `web`
+   and `worker`. In each service's **Settings**, make sure **Root Directory**, **Custom Build
+   Command**, **Custom Start Command** and **Railway Config File** are all empty.
+3. `web` → **Settings:** Healthcheck Path `/api/health`; **Networking → Generate Domain** (port 3000).
+   **Variables:**
+   - `RAILWAY_DOCKERFILE_PATH` = `apps/web/Dockerfile`
+   - `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (Supabase → Project Settings → API)
+   - `NEXT_PUBLIC_SITE_URL` = `https://${{RAILWAY_PUBLIC_DOMAIN}}` (Railway fills in the address)
+   - `DATABASE_URL` = the Session pooler connection string from step 3
+   - `PORT` = `3000`
+4. `worker` → **Settings:** Healthcheck Path `/health` (no public domain needed). **Variables:**
+   - `RAILWAY_DOCKERFILE_PATH` = `apps/worker/Dockerfile`
+   - `DATABASE_URL` (same), `PUBLIC_APP_URL` = `https://${{web.RAILWAY_PUBLIC_DOMAIN}}`
+   - `PORT` = `8080`, `LOG_LEVEL` = `info`
+   - For alert emails later: `RESEND_API_KEY`, `RESEND_FROM`. For text replies (STOP) later:
+     generate a worker domain and set `WORKER_PUBLIC_URL` to it.
+5. Press **Deploy**. Building takes a few minutes.
+6. Back in Supabase → **Authentication → URL Configuration:** Site URL = your `web` address; add
+   `<your web address>/auth/confirm` to Redirect URLs.
+
+(Railway's config files are being retired on 1 January 2027, so these settings live on the
+services themselves.)
 
 ### 5. Check it works
 
