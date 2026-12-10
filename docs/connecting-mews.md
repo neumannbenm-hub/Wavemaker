@@ -77,4 +77,4 @@ Only when the team trusts the board:
 | Rooms not linked | The room names differ (e.g. "Room 101" vs "101"). Rename the room in the app to match Mews, or link it on the Setup page. |
 | A booking shows no room | Mews hasn't assigned a room yet; it appears once Mews assigns one. |
 
-Cloudbeds comes after Mews and will follow the same steps.
+Cloudbeds works the same way: see [connecting-cloudbeds.md](connecting-cloudbeds.md).

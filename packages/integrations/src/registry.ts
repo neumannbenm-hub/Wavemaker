@@ -3,6 +3,7 @@
  * talk to the interface, so switching modes in Settings needs no code change.
  */
 import { createHotelStubSource, CLOUDBEDS_STUB_LISTING, MEWS_STUB_LISTING } from "./hotel-stub";
+import { createCloudbedsApiAdapter, parseCloudbedsCredential } from "./cloudbeds";
 import { createMcpClient } from "./mcp-client";
 import { createMewsApiAdapter, parseMewsCredential } from "./mews";
 import {
@@ -56,7 +57,8 @@ export function createReservationSource(system: PmsSystem, mode: ConnectionMode,
   if (system === "mews" && mode === "api") {
     return createMewsApiAdapter({ getCredentials: async () => parseMewsCredential(await ctx.getCredential()), horizonDays: ctx.horizonDays });
   }
-  return unsupportedSource(system, mode, system === "cloudbeds"
-    ? `Cloudbeds ${mode} mode isn't built yet; it comes after Mews.`
-    : `Mews connects in API mode only.`);
+  if (system === "cloudbeds" && mode === "api") {
+    return createCloudbedsApiAdapter({ getApiKey: async () => parseCloudbedsCredential(await ctx.getCredential()), horizonDays: ctx.horizonDays });
+  }
+  return unsupportedSource(system, mode, `${system === "cloudbeds" ? "Cloudbeds" : "Mews"} connects in API mode only.`);
 }

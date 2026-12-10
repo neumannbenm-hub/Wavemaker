@@ -7,3 +7,4 @@ export * from "./hotel-stub";
 export * from "./sms";
 export * from "./email";
 export * from "./mews";
+export * from "./cloudbeds";

@@ -25,6 +25,20 @@ export function CredentialForm({ connectionId, system, hasCredential }: { connec
       </form>
     );
   }
+  if (system === "cloudbeds") {
+    // One Cloudbeds API key (it starts with "cbat_"); an organization key covers several properties.
+    return (
+      <form action={action} className="space-y-2" autoComplete="off" data-testid="cloudbeds-credential-form">
+        <input type="hidden" name="id" value={connectionId} />
+        <input type="hidden" name="kind" value="api_key" />
+        <Input name="secret" type="password" aria-label="Cloudbeds API key" placeholder={hasCredential ? "New API key" : "API key (starts with cbat_)"} autoComplete="new-password" required />
+        <p className="text-xs text-muted">Create it in Cloudbeds: Account → Apps &amp; Marketplace → API Credentials. Tick &quot;Enable for entire organization&quot; to cover all your properties, and allow read:hotel, read:room, read:reservation and read:housekeeping.</p>
+        <Button type="submit" disabled={pending} variant="secondary">{hasCredential ? "Replace" : "Save"}</Button>
+        {state.status === "saved" ? <p className="text-sm font-semibold text-good">Saved and encrypted.</p> : null}
+        {state.status === "error" ? <p className="text-sm text-danger">{state.message}</p> : null}
+      </form>
+    );
+  }
   return (
     <form action={action} className="space-y-2" autoComplete="off">
       <input type="hidden" name="id" value={connectionId} />

@@ -493,6 +493,14 @@ enter both in **Settings → Integrations → Mews** (mode API), press **Sync no
 Mews hotel to the property. Rooms link themselves by room number. Nothing is written to Mews
 unless you turn writes on, and then each write needs an approval on the room board.
 
+### Connecting the Cloudbeds properties
+
+Step by step: [docs/connecting-cloudbeds.md](docs/connecting-cloudbeds.md). In short: create one
+**organization API key** in Cloudbeds (Account → Apps & Marketplace → API Credentials) with
+read:hotel, read:room, read:reservation and read:housekeeping, covering 27 on Park, The Windmoor
+and The Emery Estates; enter it in **Settings → Integrations → Cloudbeds** (mode API); **Sync now**;
+then create or link each property. Read-only: nothing is ever written to Cloudbeds.
+
 ### Connecting Notion for the one-time import
 
 1. In Notion: **Settings → Connections → Develop or manage integrations → New
