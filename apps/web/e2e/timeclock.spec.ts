@@ -50,6 +50,13 @@ test("a tech clocks in, times a work order and a job (one timer at a time), cloc
   await phone.getByTestId("day-clock").getByRole("button", { name: "Clock out" }).click();
   await expect(phone.getByTestId("day-clock").getByTestId("clock-status")).toHaveText("You're not clocked in.");
   expect(await openTimers()).toBe(0); // clocking out stopped the job's timer
+  // Pin the day to fixed company times (8:00-12:00, work order 9:00-10:00, job 10:30-12:00) so the
+  // totals below don't depend on what time of day the test runs (e.g. just after midnight).
+  const at = (hhmm: string) => `(date_trunc('day', now() at time zone 'America/New_York') + interval '${hhmm}') at time zone 'America/New_York'`;
+  await sql(`update public.shifts set started_at = ${at("8 hours")}, ended_at = ${at("12 hours")}
+             where id = (select id from public.shifts where person_id = $1 and archived_at is null order by started_at desc limit 1)`, [TECH]);
+  await sql(`update public.time_entries set started_at = ${at("9 hours")}, ended_at = ${at("10 hours")} where item_id = $1`, [wo!.id]);
+  await sql(`update public.time_entries set started_at = ${at("10 hours 30 minutes")}, ended_at = ${at("12 hours")} where job_id = $1 and person_id = $2`, [job!.id, TECH]);
   await phone.goto("/workforce/timeclock");
   await expect(phone).not.toHaveURL(/\/workforce\/timeclock/); // staff don't see the manager page
   await ctx.close();
