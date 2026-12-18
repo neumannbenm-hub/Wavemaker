@@ -67,6 +67,7 @@ jobs:
             echo "NEXT_PUBLIC_SITE_URL=http://127.0.0.1:3000"
             echo "DATABASE_URL=$(jq -r .DB_URL /tmp/sb.json)"
             echo "MAILPIT_URL=$(jq -r .MAILPIT_URL /tmp/sb.json)"
+            echo "SUPABASE_SECRET_KEY=$(jq -r .SECRET_KEY /tmp/sb.json)"
           } >> "$GITHUB_ENV"
       - run: pnpm --filter @bg/web build
       - name: No secrets in the browser bundle

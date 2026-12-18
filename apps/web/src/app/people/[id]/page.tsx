@@ -6,7 +6,7 @@ import { Badge, Button, Card, Input, PageHeader } from "@/components/ui";
 import { loadCategories } from "@/lib/server/categories";
 import { requireAccess } from "@/lib/access";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import { decideTimeOff, saveSkills, setUsesTimeClock } from "../actions";
+import { decideTimeOff, resendInvite, saveSkills, setUsesTimeClock } from "../actions";
 
 function sinceYesterday() {
   return new Date(Date.now() - 86400_000).toISOString();
@@ -31,6 +31,17 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
     <AppShell access={access}>
       <PageHeader back={{ href: "/people", label: "People" }} title={person.full_name}
         description={[person.email, person.phone, person.employment_type].filter(Boolean).join(" · ")} />
+      {access.is_owner && !person.user_id && person.kind === "human" ? (
+        <div className="mb-5">
+          <Card title="Not signed in yet" description={person.email ? `They haven't signed in yet. Send them a sign-in invitation at ${person.email}.` : "Add an email address to invite them."}>
+            {person.email ? (
+              <ActionForm action={resendInvite} submitLabel="Send sign-in invite" variant="secondary" testId="resend-invite">
+                <input type="hidden" name="person_id" value={person.id} />
+              </ActionForm>
+            ) : null}
+          </Card>
+        </div>
+      ) : null}
       <div className="grid gap-5 md:grid-cols-2">
         <Card title="Skills">
           <p className="mb-2 flex flex-wrap gap-1">{(person.skills ?? []).map((s: string) => <Badge key={s}>{s}</Badge>)}</p>

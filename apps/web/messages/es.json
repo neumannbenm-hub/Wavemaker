@@ -28,7 +28,9 @@
     "send": "Enviarme un enlace de acceso",
     "sent": "Si este correo pertenece a una cuenta, el enlace de acceso va en camino. Revise su bandeja de entrada.",
     "notConfigured": "La base de datos aún no está conectada. Siga el README para agregar la configuración de Supabase.",
-    "invalid": "Ese enlace no es válido o ha vencido. Solicite uno nuevo."
+    "invalid": "Ese enlace no es válido o ha vencido. Solicite uno nuevo.",
+    "inviteSubtitle": "¡Bienvenido! Terminando de iniciar sesión…",
+    "signingIn": "Iniciando sesión…"
   },
   "mfa": {
     "title": "Verificación en dos pasos",

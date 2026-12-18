@@ -5,7 +5,7 @@ import { expect, type Page } from "@playwright/test";
 const MAILPIT = process.env.MAILPIT_URL ?? "http://127.0.0.1:54324";
 
 /** Find the newest magic-link email for this address in Mailpit (local only). */
-async function latestMagicLink(email: string, after: number): Promise<string> {
+export async function latestMagicLink(email: string, after: number): Promise<string> {
   for (let i = 0; i < 40; i++) {
     const res = await fetch(`${MAILPIT}/api/v1/search?query=${encodeURIComponent(`to:${email}`)}&limit=5`);
     const body = (await res.json()) as { messages?: { ID: string; Created: string }[] };

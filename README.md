@@ -439,6 +439,8 @@ address on your domain.
    - `NEXT_PUBLIC_SITE_URL` = `https://${{RAILWAY_PUBLIC_DOMAIN}}` (Railway fills in the address)
    - `DATABASE_URL` = the Session pooler connection string from step 3
    - `PORT` = `3000`
+   - `SUPABASE_SECRET_KEY` = Supabase → Project Settings → API Keys → **Secret keys** (only used to
+     email sign-in invitations from People → Add person)
 4. `worker` → **Settings:** Healthcheck Path `/health` (no public domain needed). **Variables:**
    - `RAILWAY_DOCKERFILE_PATH` = `apps/worker/Dockerfile`
    - `DATABASE_URL` (same), `PUBLIC_APP_URL` = `https://${{web.RAILWAY_PUBLIC_DOMAIN}}`
@@ -459,11 +461,21 @@ authenticator app. Then **Settings → System check → Run test job** proves th
 and worker are connected. Turn on **email.live** in Settings → Feature switches when you want
 alert emails to really go out.
 
+### Adding people
+
+**People → Add person** (Owner only): name, email, role, where they work (one property, a group,
+or all properties) and the language for their screens. Press **Add and send invite**: they get an
+email from Supabase with a sign-in link, and only see the places you chose. Until they sign in, they
+show as **Not signed in yet**, and their page has a **Send sign-in invite** button to send it again.
+This needs `SUPABASE_SECRET_KEY` on the Railway `web` service (step 4.3). Until Resend is connected,
+Supabase only sends a few emails an hour, so invite a few people at a time.
+
 ### Where every key goes
 
 | Key | Where you enter it |
 |---|---|
 | Supabase URL and publishable key | Railway `web` variables |
+| `SUPABASE_SECRET_KEY` | Railway `web` only (for sign-in invitations) |
 | `DATABASE_URL` | Railway `web` and `worker` variables, and the GitHub secret `SUPABASE_DB_URL` |
 | Resend API key | Supabase → Auth → SMTP (and Railway, Phase 1) |
 | `XAI_API_KEY` (Grok) | Railway `web` and `worker` (Phase 2) |

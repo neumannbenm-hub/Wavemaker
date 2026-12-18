@@ -6,7 +6,8 @@ import { publicEnv } from "../public-env";
 
 /**
  * Supabase client acting AS THE SIGNED-IN USER. Row-level security applies to
- * every query. The app never uses the secret/service key in web requests.
+ * every query. The secret key is used in exactly one place: emailing sign-in
+ * invitations (src/lib/server/auth-admin.ts).
  */
 export async function createSupabaseServerClient() {
   const cookieStore = await cookies();

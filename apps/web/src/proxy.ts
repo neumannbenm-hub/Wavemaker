@@ -6,7 +6,7 @@ import { NextResponse, type NextRequest } from "next/server";
  * visitors to /login. Page-level checks (requireAccess / requireOwner) and
  * row-level security do the real permission work.
  */
-const PUBLIC_PATHS = ["/login", "/auth/confirm"];
+const PUBLIC_PATHS = ["/login", "/auth/confirm", "/auth/invite"];
 
 export async function proxy(request: NextRequest) {
   let response = NextResponse.next({ request });

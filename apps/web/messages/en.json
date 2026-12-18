@@ -28,7 +28,9 @@
     "send": "Email me a sign-in link",
     "sent": "If this email belongs to an account, a sign-in link is on its way. Check your inbox.",
     "notConfigured": "The database isn't connected yet. Follow the README to add the Supabase settings.",
-    "invalid": "That sign-in link is invalid or has expired. Request a new one."
+    "invalid": "That sign-in link is invalid or has expired. Request a new one.",
+    "inviteSubtitle": "Welcome! Finishing your sign-in…",
+    "signingIn": "Signing you in…"
   },
   "mfa": {
     "title": "Two-step verification",

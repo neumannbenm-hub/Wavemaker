@@ -1,7 +1,9 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { requireAccess } from "@/lib/access";
+import { requireAccess, requireOwner } from "@/lib/access";
+import { publicEnv } from "@/lib/public-env";
+import { sendSignInInvite, type InviteResult } from "@/lib/server/auth-admin";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 export type FormState = { status: "idle" | "ok" | "error"; message?: string };
@@ -78,4 +80,77 @@ export async function setUsesTimeClock(formData: FormData) {
   const supabase = await createSupabaseServerClient();
   await supabase.from("people").update({ uses_time_clock: on }).eq("id", personId);
   revalidatePath(`/people/${personId}`);
+}
+
+const ROLES = ["gm", "hk_lead", "cleaner", "maintenance", "contractor", "hotel_staff"] as const;
+const AddPerson = z.object({
+  full_name: z.string().trim().min(1).max(200),
+  email: z.email().max(254),
+  phone: z.string().trim().max(40).optional(),
+  role: z.enum(ROLES),
+  where: z.string().regex(/^(all|p:[0-9a-f-]{36}|g:[0-9a-f-]{36})$/),
+  employment_type: z.enum(["employee", "contractor"]),
+  language: z.enum(["en", "es"]),
+});
+
+function inviteNote(name: string, email: string, result: InviteResult): string {
+  switch (result) {
+    case "sent":
+      return `Added ${name}. A sign-in invitation is on its way to ${email}.`;
+    case "already":
+      return `Added ${name}. They already have a sign-in, so they can sign in now at ${publicEnv.siteUrl} with ${email}.`;
+    case "not_configured":
+      return `Added ${name}, but invitations aren't switched on yet (see the note at the top). Once they are, press "Send sign-in invite" on their page.`;
+    case "rate_limited":
+      return `Added ${name}, but the sign-in email limit was reached. Press "Send sign-in invite" on their page in an hour.`;
+    default:
+      return `Added ${name}, but the invitation email didn't go out. Press "Send sign-in invite" on their page to try again.`;
+  }
+}
+
+/** Owner only: add a person with one role and place, then email them a sign-in invitation. */
+export async function addPerson(_prev: FormState, formData: FormData): Promise<FormState> {
+  await requireOwner();
+  const parsed = AddPerson.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return { status: "error", message: "Check the name, email, role and where they work." };
+  const v = parsed.data;
+  const email = v.email.trim().toLowerCase();
+  const supabase = await createSupabaseServerClient();
+  const { error } = await supabase.rpc("add_person", {
+    p_full_name: v.full_name,
+    p_email: email,
+    p_role: v.role,
+    p_property: v.where.startsWith("p:") ? v.where.slice(2) : undefined,
+    p_group: v.where.startsWith("g:") ? v.where.slice(2) : undefined,
+    p_all_properties: v.where === "all",
+    p_phone: v.phone || undefined,
+    p_employment_type: v.employment_type,
+    p_language: v.language,
+  });
+  if (error) {
+    const known = ["42501", "22023", "23505"].includes(error.code ?? "");
+    return { status: "error", message: known ? error.message : "Could not add them. Check the details and try again." };
+  }
+  revalidatePath("/people");
+  return { status: "ok", message: inviteNote(v.full_name, email, await sendSignInInvite(email)) };
+}
+
+/** Owner only: (re)send the sign-in invitation to someone who hasn't signed in yet. */
+export async function resendInvite(_prev: FormState, formData: FormData): Promise<FormState> {
+  await requireOwner();
+  const personId = Id.safeParse(formData.get("person_id"));
+  if (!personId.success) return { status: "error", message: "Unknown person." };
+  const supabase = await createSupabaseServerClient();
+  const { data: person } = await supabase.from("people").select("full_name, email, user_id").eq("id", personId.data).maybeSingle();
+  if (!person?.email) return { status: "error", message: "Add an email address for them first." };
+  if (person.user_id) return { status: "ok", message: "They've already signed in." };
+  const result = await sendSignInInvite(person.email);
+  if (result === "sent") return { status: "ok", message: `Invitation sent to ${person.email}.` };
+  if (result === "already") return { status: "ok", message: `They already have a sign-in. They can sign in at ${publicEnv.siteUrl} with ${person.email}.` };
+  const why = {
+    not_configured: "Invitations aren't switched on yet (see the note on the People page).",
+    rate_limited: "The sign-in email limit was reached. Try again in an hour.",
+    failed: "The invitation email didn't go out. Try again in a few minutes.",
+  } as const;
+  return { status: "error", message: why[result] };
 }

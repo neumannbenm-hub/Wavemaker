@@ -5062,6 +5062,20 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      add_person: {
+        Args: {
+          p_all_properties?: boolean;
+          p_email: string;
+          p_employment_type?: string;
+          p_full_name: string;
+          p_group?: string;
+          p_language?: string;
+          p_phone?: string;
+          p_property?: string;
+          p_role: Database["public"]["Enums"]["app_role"];
+        };
+        Returns: string;
+      };
       add_work_order_part: {
         Args: {
           p_bought_from?: string;
@@ -5155,6 +5169,7 @@ export type Database = {
       job_check_in: { Args: { p_job: string }; Returns: undefined };
       job_check_out: { Args: { p_job: string }; Returns: undefined };
       job_minutes_worked: { Args: { p_job: string }; Returns: number };
+      link_my_person: { Args: Record<PropertyKey, never>; Returns: string };
       log_guest_request: {
         Args: {
           p_details?: string;

@@ -7,6 +7,8 @@ import "server-only";
  */
 export const serverEnv = {
   databaseUrl: process.env.DATABASE_URL ?? "",
+  // Supabase secret key: used ONLY to email sign-in invitations (src/lib/server/auth-admin.ts).
+  supabaseSecretKey: process.env.SUPABASE_SECRET_KEY ?? "",
   xaiConfigured: Boolean(process.env.XAI_API_KEY),
   twilioConfigured: Boolean(process.env.TWILIO_ACCOUNT_SID && process.env.TWILIO_AUTH_TOKEN),
 };
